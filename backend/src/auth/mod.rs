@@ -36,6 +36,7 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/login", post(login))
         .route("/auth/refresh", post(refresh))
         .route("/auth/logout", post(logout))
+        .route("/auth/password", post(change_password))
         .route("/me", get(me))
 }
 
@@ -155,19 +156,74 @@ async fn logout(State(st): State<AppState>, headers: HeaderMap) -> AppResult<imp
     Ok((StatusCode::NO_CONTENT, h))
 }
 
+#[derive(Deserialize)]
+struct PasswordReq {
+    current_password: String,
+    new_password: String,
+}
+
+/// Changes one's own password. Every other device is signed out; this one
+/// (the refresh cookie sent with the request) stays signed in.
+async fn change_password(
+    State(st): State<AppState>,
+    user: CurrentUser,
+    headers: HeaderMap,
+    Json(b): Json<PasswordReq>,
+) -> AppResult<StatusCode> {
+    let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1 AND tenant_id = $2")
+        .bind(user.user_id)
+        .bind(user.tenant_id)
+        .fetch_optional(&st.pool)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if !password::verify(&b.current_password, &hash) {
+        return Err(AppError::bad("the current password is wrong"));
+    }
+    crate::modules::account::check_password(&b.new_password)?;
+    let new_hash = password::hash(&b.new_password)?;
+    let keep = read_cookie(&headers, REFRESH_COOKIE).map(|t| sha256_hex(&t));
+    let mut tx = st.pool.begin().await?;
+    sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
+        .bind(user.user_id)
+        .bind(new_hash)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE refresh_tokens SET revoked_at = now() \
+         WHERE user_id = $1 AND revoked_at IS NULL AND ($2::text IS NULL OR token_hash <> $2)",
+    )
+    .bind(user.user_id)
+    .bind(keep)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(Serialize)]
 struct MeResp {
     user_id: Uuid,
     tenant_id: Uuid,
     permissions: Vec<String>,
+    username: String,
+    role_name: String,
 }
 
-async fn me(user: CurrentUser) -> Json<MeResp> {
-    Json(MeResp {
+async fn me(State(st): State<AppState>, user: CurrentUser) -> AppResult<Json<MeResp>> {
+    let (username, role_name): (String, String) = sqlx::query_as(
+        "SELECT u.username, r.name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = $1 AND u.tenant_id = $2",
+    )
+    .bind(user.user_id)
+    .bind(user.tenant_id)
+    .fetch_one(&st.pool)
+    .await?;
+    Ok(Json(MeResp {
         user_id: user.user_id,
         tenant_id: user.tenant_id,
         permissions: user.perms,
-    })
+        username,
+        role_name,
+    }))
 }
 
 // ---------- helpers ----------

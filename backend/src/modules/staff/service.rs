@@ -72,5 +72,8 @@ fn redact(user: &CurrentUser, mut s: Staff) -> Staff {
     if !user.can("staff.manage") {
         s.base_salary = None;
     }
+    if !user.can("staff.view") {
+        s.phone = None;
+    }
     s
 }

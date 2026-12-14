@@ -94,7 +94,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/permissions", get(permissions))
         .route("/roles", get(list_roles).post(create_role))
-        .route("/roles/{id}", patch(update_role))
+        .route("/accounts", get(list_accounts))
+        .route("/roles/{id}", patch(update_role).delete(delete_role))
         .route("/staff/{id}/account", post(create_account).get(get_account).patch(update_account))
 }
 
@@ -163,6 +164,24 @@ async fn update_role(
     Ok(Json(get_role(&st, user.tenant_id, id).await?))
 }
 
+/// Only a role nobody uses; the owner role never.
+async fn delete_role(State(st): State<AppState>, user: CurrentUser, Path(id): Path<Uuid>) -> AppResult<StatusCode> {
+    user.require("staff.manage")?;
+    let cur = get_role(&st, user.tenant_id, id).await?;
+    if cur.permissions.iter().any(|p| p == "*") {
+        return Err(AppError::bad("the owner role cannot be changed"));
+    }
+    if cur.users > 0 {
+        return Err(AppError::Conflict("the role is still assigned to accounts".into()));
+    }
+    sqlx::query("DELETE FROM roles WHERE id = $1 AND tenant_id = $2")
+        .bind(id)
+        .bind(user.tenant_id)
+        .execute(&st.pool)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// Known permissions or `<module>.*`; `*` (owner) cannot be granted here.
 fn check_perms(perms: Vec<String>) -> AppResult<Vec<String>> {
     let modules: Vec<&str> = PERMISSIONS.iter().filter_map(|p| p.split_once('.').map(|(m, _)| m)).collect();
@@ -183,6 +202,41 @@ fn check_perms(perms: Vec<String>) -> AppResult<Vec<String>> {
 }
 
 // ---------- staff accounts ----------
+
+/// Every login of the tenant, with the staff profile it is linked to (the
+/// owner account may have none).
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct AccountRow {
+    pub user_id: Uuid,
+    pub username: String,
+    pub role_id: Uuid,
+    pub role_name: String,
+    /// The role holds `*`.
+    pub is_owner: bool,
+    pub is_active: bool,
+    pub staff_id: Option<Uuid>,
+    pub staff_name: Option<String>,
+    pub branch_id: Option<Uuid>,
+    /// Signed-in devices (unrevoked, unexpired refresh tokens).
+    pub sessions: i64,
+}
+
+async fn list_accounts(State(st): State<AppState>, user: CurrentUser) -> AppResult<Json<Vec<AccountRow>>> {
+    user.require("staff.manage")?;
+    Ok(Json(
+        sqlx::query_as::<_, AccountRow>(
+            "SELECT u.id AS user_id, u.username, u.role_id, r.name AS role_name, '*' = ANY(r.permissions) AS is_owner, \
+                    u.is_active, s.id AS staff_id, s.full_name AS staff_name, s.branch_id, \
+                    (SELECT COUNT(*) FROM refresh_tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL \
+                       AND t.expires_at > now()) AS sessions \
+             FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN staff s ON s.user_id = u.id \
+             WHERE u.tenant_id = $1 ORDER BY is_owner DESC, u.is_active DESC, u.username",
+        )
+        .bind(user.tenant_id)
+        .fetch_all(&st.pool)
+        .await?,
+    ))
+}
 
 const ACCOUNT_SQL: &str = "SELECT u.id AS user_id, u.username, u.role_id, r.name AS role_name, u.is_active \
      FROM staff s JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id";
@@ -209,7 +263,7 @@ async fn role_owned(conn: &mut sqlx::PgConnection, tenant_id: Uuid, role_id: Uui
     if ok { Ok(()) } else { Err(AppError::bad("role_id not found")) }
 }
 
-fn check_password(p: &str) -> AppResult<()> {
+pub fn check_password(p: &str) -> AppResult<()> {
     if p.chars().count() < 8 {
         return Err(AppError::bad("password must be at least 8 characters"));
     }

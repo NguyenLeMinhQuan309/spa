@@ -23,7 +23,11 @@ async fn list(
     user: CurrentUser,
     Query(q): Query<StaffQuery>,
 ) -> AppResult<Json<Vec<Staff>>> {
-    user.require("staff.view")?;
+    // Booking needs the list of performers, so appointment.view is enough
+    // to list them (contact details are redacted for such callers).
+    if !user.can("appointment.view") {
+        user.require("staff.view")?;
+    }
     Ok(Json(service::list(&st.pool, &user, q).await?))
 }
 

@@ -4,14 +4,14 @@ This file guides Claude Code (claude.ai/code) when it works in this repository.
 
 ## Project state
 
-The design document [thiet-ke-ung-dung-quan-ly-spa.md](thiet-ke-ung-dung-quan-ly-spa.md), written in Vietnamese, specifies a multi-tenant spa management app (appointments, POS, CRM, treatment packages, prepaid wallet, inventory, staff commissions, cashbook, reports, online booking). It is not a git repository yet.
+The design document [thiet-ke-ung-dung-quan-ly-spa.md](thiet-ke-ung-dung-quan-ly-spa.md), written in Vietnamese, specifies a multi-tenant spa management app (appointments, POS, CRM, treatment packages, prepaid wallet, inventory, staff commissions, cashbook, reports, online booking).
 
 Implemented so far, all in `backend/`:
 - Roadmap step 1: the schema migration, staff auth, permission checks, and CRUD for branches, customers, categories, services and staff.
 - Roadmap step 2: rooms, appointments, and the realtime calendar WebSocket.
 - Roadmap step 3: invoices/POS checkout in `backend/`, plus the `web/` app (login, calendar, POS, invoices, and management pages for customers, services, staff and rooms).
 - Roadmap step 4: products and stock (receipts, stocktakes, service materials), treatment packages, prepaid wallet, cash book, commissions and reports, in both `backend/` and `web/`.
-- Design v2 (the doc's §10–§12): per-item scheduling, perform/sell commissions with per-staff overrides, invoice discount allocated to lines, cash book by payment method, `/dashboard*` and `/notifications` endpoints. Backend and the desktop `web/` pages are done. The §10 mobile UI (bottom tabs, antd-mobile, Recharts) is not built yet.
+- Design v2 (the doc's §10–§12): per-item scheduling, perform/sell commissions with per-staff overrides, invoice discount allocated to lines, cash book by payment method, `/dashboard*` and `/notifications` endpoints. Backend, the desktop pages and the §10 mobile UI (bottom tabs, dashboard, schedule, notifications, "more" menu) are done. The PWA (manifest, icons, service worker with Web Push and a read cache, install and update prompts) is done too. Admin pages for accounts, roles and shifts are done too. Step 5 lacks only the offline write queue.
 
 That document is the source of truth. Read the relevant section before you implement anything, and update it if a decision changes. Its sections:
 - §2 architecture and key decisions
@@ -59,7 +59,7 @@ The server runs migrations only when it starts, so a new migration needs a rebui
 - **SQL is checked at runtime.** Queries use `sqlx::query_as` with `#[derive(sqlx::FromRow)]`, not the `query!` macros, so the crate builds without a database. sqlx 0.9 rejects SQL strings built at runtime. Use the `sqlf!` macro (`util.rs`), which wraps `format!` in `AssertSqlSafe`, and interpolate only constants such as the `COLS` lists. Every value goes through `.bind()`.
 - **PATCH** bodies use `Option<Option<T>>` with `util::double_option` (absent = unchanged, `null` = clear). Updates are built with `QueryBuilder`.
 - **Tenant ownership of referenced ids:** a foreign key does not prove that a row belongs to the caller's tenant. Before storing any id taken from a request body, check it with `modules::ensure_owned` or an equivalent tenant-scoped query, as catalog does for `category_id`.
-- **Permissions:** handlers call `user.require("<module>.<action>")`. `*` and `<module>.*` act as wildcards. Permissions in use so far: `customer.{view,create,update,delete}`, `service.{view,manage}`, `staff.{view,manage}`, `branch.manage` (which also covers rooms), `appointment.{view,create,update,price}` (`price` = override a service price when booking), `invoice.{view,create,void}`, `inventory.{view,manage}`, `cashbook.{view,manage}`, `report.view`. Products and packages are catalog items and use `service.{view,manage}`. `staff.base_salary` is returned only to callers with `staff.manage`.
+- **Permissions:** handlers call `user.require("<module>.<action>")`. `*` and `<module>.*` act as wildcards. Permissions in use so far: `customer.{view,create,update,delete}`, `service.{view,manage}`, `staff.{view,manage}` (`manage` also covers roles, accounts and shifts: `/roles`, `/accounts`, `/staff/{id}/account`, `/shifts` writes), `branch.manage` (which also covers rooms), `appointment.{view,create,update,price}` (`price` = override a service price when booking), `invoice.{view,create,void}`, `inventory.{view,manage}`, `cashbook.{view,manage}`, `report.view`. Products and packages are catalog items and use `service.{view,manage}`. `staff.base_salary` is returned only to callers with `staff.manage`. `GET /staff` also accepts `appointment.view` (booking needs the performers), with `phone` removed for callers without `staff.view`.
 - **Extractors:** in handlers, use `crate::extract::{Json, Path, Query}`, not the axum types. Their rejections become `AppError`, so malformed input also gets the JSON error body. Their `Json` also serves as the response type.
 - **Errors:** handlers return `AppResult<T>`. A `sqlx::Error` maps automatically: 23505 → 409, 23P01 (EXCLUDE) → 409, 23503 and 23514 → 400, RowNotFound → 404. The response body is `{"error":{"code","message"}}`.
 - **Auth:**
@@ -112,6 +112,7 @@ The server runs migrations only when it starts, so a new migration needs a rebui
   - Sales figures exclude void invoices. Collected money is counted by payment time.
   - Commissions are counted by the date they were booked, so a void's negative entries land in the month of the void. The staff report splits perform and sell; `/staff/{id}/commissions?month=YYYY-MM` returns `{perform, sell, total, lines}`.
   - Days are cut in the branch timezone. A range may cover at most 400 days.
+- **Accounts** (`modules/account.rs`, `auth/mod.rs`): `DELETE /roles/{id}` only when no account uses it (409) and never for the owner role (`*`). `POST /auth/password` checks the current password and revokes every other refresh token, keeping the one in the request's cookie. Resetting a password or locking an account via `PATCH /staff/{id}/account` revokes all of that user's sessions.
 - **Realtime** (`realtime.rs`): the protocol is documented at the top of that file. The client authenticates with its first message, and the server closes with 4001 when the token expires or 4003 when authentication fails. Services call `hub.appointment(...)` *after* commit. The broadcast channel lives in this process only, so running more than one API instance needs LISTEN/NOTIFY or Redis.
 - **Crate versions are newer than older docs describe:** axum 0.8 (`/{id}` path syntax), sqlx 0.9, jsonwebtoken 12 (`from_secret` returns `Result`, needs the `rust_crypto` feature), argon2 0.6 (`hash_password(bytes)` generates its own salt). Check `~/.cargo/registry/src` when an API is unclear.
 
@@ -129,7 +130,7 @@ There are no frontend tests yet. For a visual check, headless Edge (`C:\Program 
 
 ## Frontend conventions (`web/`)
 
-- **Stack:** plain JavaScript (no TypeScript), React 19, antd 6, TanStack Query 5, Zustand 5, react-router 7, Vite 8, dayjs.
+- **Stack:** plain JavaScript (no TypeScript), React 19, antd 6, antd-mobile 5 (mobile shell only; locale `vi-VN` set in `main.jsx`, theme via `--adm-color-primary`), Recharts 3, TanStack Query 5, Zustand 5, react-router 7, Vite 8, dayjs. Avoid antd-mobile's imperative `Toast`/`Dialog`; use antd's `App.useApp()` instead.
 - **antd 6 renamed props:** use `destroyOnHidden` (not `destroyOnClose`), `Descriptions items=[...]` (not children), Drawer `size` (not `width`), `Alert title` (not `message`), `Select showSearch={{ optionFilterProp | filterOption, onSearch }}`, Divider `titlePlacement`, `Space orientation`. Check `node_modules/antd/es/<comp>/*.d.ts` for `@deprecated` markers.
 - **Auth:** the access token lives in memory only (`app/auth.js`). On load, `App.jsx` calls `/auth/refresh` with the cookie. `api/client.js` retries a 401 once after a single-flight refresh, and `errorMessage()` maps the server's English messages to Vietnamese. When the backend adds a user-facing message, add it to the `VI` map there.
 - **Same origin:** the app always calls `/v1` relatively, and the Vite proxy (or nginx in production) forwards it to the API. Keep it that way: the refresh cookie (`SameSite=Strict`, `Path=/v1/auth`) and the WebSocket depend on it.
@@ -140,13 +141,36 @@ There are no frontend tests yet. For a visual check, headless Edge (`C:\Program 
   - Grid geometry is set by the constants at the top of `CalendarPage.jsx`.
   - Each block is one appointment item, in its performer's column. Drag-and-drop sends `PATCH /appointments/{id}/items/{item_id}` with `{starts_at, staff_id}`. The server decides whether the slot is free.
   - `AppointmentForm.jsx` (used by `AppointmentModal`) edits the item rows: service, performer (with Rảnh/Bận from `/staff/availability`), times, room, seller (defaults to the signed-in staff via `useMyStaff`), price if `appointment.price`. On a 409/400 with `item_index` it marks that row and offers the suggested start.
-  - `useCalendarSocket` invalidates `['appointments']` on every event.
+  - The realtime socket is app-wide (`app/live.js`, mounted by `AppLayout`): appointment events invalidate `['appointments']` and `['appointment']`, `notification` events invalidate `['notifications']` and show a toast. `useLive(s => s.status)` gives the connection state.
+- **Look and feel:** design tokens live in `app/theme.js` (antd `ConfigProvider` theme) and are mirrored as CSS variables at the top of `index.css` (`--brand`, `--ink*`, `--line`, `--shadow-*`, `--radius`). The font is Be Vietnam Pro (`@fontsource/be-vietnam-pro`, weights 400–700, imported in `main.jsx`). Brand colour stays `#c2185b`. Use the variables in new CSS rather than raw greys.
+  - Desktop shell (`AppLayout` → `DesktopLayout`): grouped side menu (`MENU` groups: Vận hành, Danh mục, Nhân sự, Tài chính), a sticky header with the page title (`app/titles.js`: `pageTitle`, shared with the mobile `routeInfo`), the branch picker (only with more than one branch), a bell and the user menu (Đổi mật khẩu, Đăng xuất). `GET /me` returns `username` and `role_name` for it.
+  - `components/Logo.jsx` draws the mark; each instance needs its own gradient id (`useId`).
+  - Cards and tables get a soft shadow and no border globally (`index.css`, "Surfaces"); tables inside cards, drawers and modals drop it.
+  - The login page is split: a brand panel and the form, one column below 860 px.
+- **Mobile UI (§10):** `AppLayout` picks `MobileLayout` below 768 px (`utils/useIsMobile.js`), else the side-menu layout; both use the same `/admin/*` routes.
+  - Bottom tabs: Tổng quan (`features/dashboard`; staff without `report.view` get `MySummary`), Lịch dịch vụ (`features/schedule`), the raised + (sheet: add appointment / add invoice), Thông báo (`features/notifications`, badge from `useUnreadCount`), Nhiều hơn (`features/more`, driven by `app/moreMenu.js` with a `perm` per entry, plus check-in/out).
+  - Schedule filters live in the query string (`schedule/filters.js`): `from`, `to`, `staff`, `status`, `pay`, `view=list|time|staff`, `day`. The list uses cursor paging (`limit`/`after`) with swipe actions; the time and staff views show one day and book an empty slot on press-and-hold.
+  - `/admin/appointments/:id` (detail), `/new?start=&staff_id=` and `/:id/edit` wrap `AppointmentForm`. `/appointments/:id` (the notification `payload.url`) redirects there; `app/links.js` maps payload URLs.
+  - `useMyStaff()` returns the staff profile (`/me/staff` → `.staff`); `useMyOverview()` returns `{ staff, open_shift, next_shift }`.
+  - Charts follow the emphasis form: current period in the brand color, previous period in gray, with legend and tooltip.
 - **Pages added in step 4:**
   - `features/products`, `inventory` (levels, movements, the receipt and stocktake modals), `packages`, `cashbook` and `reports`. Reports draw bar charts with plain CSS (`.bars`), with no chart library.
   - `customers/CustomerDrawer.jsx`: profile, packages, wallet and history, plus "Bán hàng", which opens the POS with the customer preselected.
   - `services/MaterialsModal.jsx`: the bill of materials for a service.
   - The POS has four tabs: service, product, package and top-up. Service lines have a performer and a seller ("TV:"); checking out an appointment fills `appointment_item_id`. When a customer is picked, it shows their wallet and active packages ("còn x/y" buttons, and a "Trừ buổi" link on matching lines). The cart's `toItems()` builds the API `items`.
   - After a sale or a void, invalidate `customer-packages`, `wallet`, `products`, `stock`, `cashbook` and `report` as well.
+- **PWA (§7):** `vite-plugin-pwa` with `injectManifest`, so `src/sw.js` is our own worker (Workbox precache, SPA navigation fallback, `NetworkFirst` cache `spa-api` for schedule reads, `push` and `notificationclick`).
+  - `app/pwa.js`: `registerPwa()` (called in `main.jsx`), the `usePwa` store (update prompt, `beforeinstallprompt`), `usePush`/`enablePush`/`disablePush`, `usePushSync` (re-posts the subscription for whoever signs in), `useSwNavigation` (a clicked notification posts `{type:'open', url}`), and the shared `logout(qc)`, which unregisters the device on the server and deletes the `spa-api` cache. Always log out through it.
+  - UI: `features/notifications/PushSettings.jsx` (`PushSettings` on "Nhiều hơn", `PushPrompt` on the notifications page). The SW skips the system notification while the app is visible and focused (the WebSocket toast covers it).
+  - Push needs a secure context: `localhost` or HTTPS. A phone opening `http://<LAN IP>:5173` gets no service worker. `npm run dev` serves the worker too (`devOptions`); `npm run preview` (port 4173) serves the build with the same `/v1` proxy.
+  - Icons in `public/` (`pwa-192/512`, `pwa-maskable-512`, `apple-touch-icon`, `badge-96`) were rendered from `favicon.svg` with headless Edge.
+  - Headless Edge can subscribe for real (WNS endpoint). `ServiceWorker.deliverPushMessage` over CDP fakes a push for testing.
+- **Team pages** (`features/team/`):
+  - `ShiftsPage` (`/admin/shifts`, menu entry for everyone). With `staff.view` it shows a week grid of the branch's staff; with `staff.manage` you can add or edit shifts (templates, check-in/out corrections) and "Sao chép tuần trước". Phones and staff without `staff.view` get one day at a time (staff use `/me/shifts`). `?week=&day=` are in the URL. Shift state: planned, working, done or absent ("Vắng" = ended without a check-in); late is more than `LATE_GRACE` (5) minutes.
+  - `AccountsPage` (`/accounts` list, `/staff/{id}/account` create and patch). The owner account has no staff link and is read-only here.
+  - `RolesPage`: permission matrix labelled by `perms.js` (`MODULES`, `PRESETS`). Ticking a module stores `<module>.*`.
+  - `ChangePasswordModal` (`POST /auth/password`) is opened from the desktop header and from "Nhiều hơn".
+  - When the server adds a permission, add its label to `perms.js`.
 - **Printing:** `components/printReceipt.jsx` renders `<Receipt>` into `#print-root` and calls `window.print()`. CSS in `index.css` hides `#root` when printing.
 - **Commission inputs:** `components/CommissionInput.jsx` takes `{type, value}` in API units and shows whole percents; `utils/commission.js` (`commFrom`, `commTo`) maps to the `<role>_comm_type/value` fields.
 - **Permissions:** menu items and buttons check `useAuth(s => s.can)('perm')`. This only hides controls; the server enforces permissions.
@@ -196,6 +220,8 @@ Use `FOR UPDATE` or a conditional `UPDATE` so that two cashiers cannot spend the
 Code is organized by feature under `web/src/features/`.
 
 ## Gotchas
+
+- After adding a dependency, the Vite dev server re-optimizes it and reloads the page on first load. A scripted browser test that starts right then loses its page ("Execution context was destroyed"); just rerun it.
 
 - FullCalendar's resource (staff/room column) views are a paid Premium plugin. The free alternative is `react-big-calendar`, or custom per-staff columns.
 - Web Push on iOS works only for installed PWAs (iOS 16.4+). Customer reminders should go through Zalo ZNS or SMS. Web Push is mainly for staff.
