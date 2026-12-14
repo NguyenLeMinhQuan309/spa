@@ -127,6 +127,7 @@ export default function AppointmentForm({ appt, defaults, branchId, tz, onDone, 
       idemKey.current = crypto.randomUUID()
       qc.invalidateQueries({ queryKey: ['appointments'] })
       qc.invalidateQueries({ queryKey: ['availability'] })
+      qc.invalidateQueries({ queryKey: ['appointment'] })
       message.success(appt ? 'Đã cập nhật lịch hẹn' : 'Đã đặt lịch')
       onDone?.(res.data)
     } catch (e) {
@@ -226,7 +227,7 @@ function ItemRow({ n, row, seller, svc, services, staff, rooms, branchId, starts
             style={{ width: 120 }}
             min={0}
             step={10000}
-            value={price}
+            value={row.service_id ? price : null}
             formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
             parser={(v) => v.replace(/\./g, '')}
             onChange={(v) => onChange({ price: v ?? 0, priceEdited: true })}

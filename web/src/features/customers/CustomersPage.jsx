@@ -76,7 +76,7 @@ export default function CustomersPage() {
         scroll={{ x: 800 }}
         onRow={(c) => ({ onClick: () => setViewing(c.id), style: { cursor: 'pointer' } })}
         columns={[
-          { title: 'Mã', dataIndex: 'code', width: 110 },
+          { title: 'Mã', dataIndex: 'code', width: 124 },
           { title: 'Họ tên', dataIndex: 'full_name' },
           { title: 'SĐT', dataIndex: 'phone', width: 130 },
           { title: 'Sinh nhật', dataIndex: 'birthday', width: 110, render: (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '') },

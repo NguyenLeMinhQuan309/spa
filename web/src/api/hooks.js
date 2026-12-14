@@ -93,8 +93,8 @@ export function useAvailability(branchId, startsAt, endsAt, excludeId) {
   })
 }
 
-/** The signed-in user's staff profile, or null if the account has none. */
-export function useMyStaff() {
+/** The signed-in user's staff overview ({ staff, open_shift, next_shift }), or null if the account has none. */
+export function useMyOverview() {
   return useQuery({
     queryKey: ['me-staff'],
     queryFn: () => get('/me/staff').catch(() => null),
@@ -102,6 +102,17 @@ export function useMyStaff() {
   })
 }
 
+/** The signed-in user's staff profile ({ id, full_name, … }), or null. */
+export function useMyStaff() {
+  const q = useMyOverview()
+  return { ...q, data: q.data?.staff ?? null }
+}
+
 export function useUnreadCount() {
   return useQuery({ queryKey: ['notifications', 'unread'], queryFn: () => get('/notifications/unread-count'), refetchInterval: 120_000 })
+}
+
+/** Roles with their permissions and account counts (staff.manage). */
+export function useRoles(enabled = true) {
+  return useQuery({ queryKey: ['roles'], queryFn: () => get('/roles'), enabled })
 }

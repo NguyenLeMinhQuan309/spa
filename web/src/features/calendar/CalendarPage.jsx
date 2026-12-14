@@ -5,10 +5,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBranch, useStaff } from '../../api/hooks'
 import { useAuth } from '../../app/auth'
-import { APPT_STATUS, PAY_STATUS, dayjs, fmtTime, inTz, toApi } from '../../utils/format'
+import { APPT_COLORS, APPT_STATUS, PAY_STATUS, dayjs, fmtTime, inTz, toApi } from '../../utils/format'
 import AppointmentModal from './AppointmentModal'
 import AppointmentDrawer from './AppointmentDrawer'
-import { useCalendarSocket } from './useCalendarSocket'
+import { useLive } from '../../app/live'
 
 const START_HOUR = 7
 const END_HOUR = 22
@@ -16,15 +16,7 @@ const PX_PER_MIN = 1.2 // 72 px per hour
 const SNAP_MIN = 15
 const BODY_H = (END_HOUR - START_HOUR) * 60 * PX_PER_MIN
 
-const COLORS = {
-  booked: ['#e6f4ff', '#1677ff'],
-  confirmed: ['#f0f5ff', '#2f54eb'],
-  arrived: ['#fffbe6', '#faad14'],
-  in_service: ['#fff7e6', '#fa8c16'],
-  done: ['#f6ffed', '#52c41a'],
-  cancelled: ['#fafafa', '#bfbfbf'],
-  no_show: ['#fff1f0', '#ff4d4f'],
-}
+const COLORS = APPT_COLORS
 const CLOSED = ['done', 'cancelled', 'no_show']
 
 export default function CalendarPage() {
@@ -37,7 +29,7 @@ export default function CalendarPage() {
   const [openId, setOpenId] = useState(null)
   const [dropCol, setDropCol] = useState(undefined)
   const drag = useRef(null) // { id, itemId, grabOffsetPx }
-  const live = useCalendarSocket(branchId)
+  const live = useLive((s) => s.status)
 
   const dayStr = day.format('YYYY-MM-DD')
   const from = dayjs.tz(dayStr, tz)

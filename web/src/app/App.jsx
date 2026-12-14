@@ -1,11 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { Spin } from 'antd'
 import axios from 'axios'
 import { useAuth } from './auth'
 import { api, refreshToken } from '../api/client'
 import AppLayout from './AppLayout'
 import LoginPage from './LoginPage'
+import { useIsMobile } from '../utils/useIsMobile'
 const CalendarPage = lazy(() => import('../features/calendar/CalendarPage'))
 const PosPage = lazy(() => import('../features/pos/PosPage'))
 const InvoicesPage = lazy(() => import('../features/invoices/InvoicesPage'))
@@ -18,6 +19,16 @@ const InventoryPage = lazy(() => import('../features/inventory/InventoryPage'))
 const PackagesPage = lazy(() => import('../features/packages/PackagesPage'))
 const CashbookPage = lazy(() => import('../features/cashbook/CashbookPage'))
 const ReportsPage = lazy(() => import('../features/reports/ReportsPage'))
+const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
+const SchedulePage = lazy(() => import('../features/schedule/SchedulePage'))
+const AppointmentDetailPage = lazy(() => import('../features/schedule/AppointmentPages').then((m) => ({ default: m.AppointmentDetailPage })))
+const AppointmentFormPage = lazy(() => import('../features/schedule/AppointmentPages').then((m) => ({ default: m.AppointmentFormPage })))
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'))
+const MorePage = lazy(() => import('../features/more/MorePage'))
+const CommissionsPage = lazy(() => import('../features/commissions/CommissionsPage'))
+const ShiftsPage = lazy(() => import('../features/team/ShiftsPage'))
+const AccountsPage = lazy(() => import('../features/team/AccountsPage'))
+const RolesPage = lazy(() => import('../features/team/RolesPage'))
 
 /** On load, try to resume the session from the refresh cookie. */
 function useBootstrap() {
@@ -38,6 +49,8 @@ export default function App() {
   useBootstrap()
   const ready = useAuth((s) => s.ready)
   const me = useAuth((s) => s.me)
+  const can = useAuth((s) => s.can)
+  const mobile = useIsMobile()
 
   if (!ready) {
     return (
@@ -47,12 +60,25 @@ export default function App() {
     )
   }
   if (!me) return <LoginPage />
+  // Phones open on the dashboard (or the schedule without report access), desktops on the calendar.
+  const home = mobile ? (can('report.view') ? 'dashboard' : 'schedule') : 'calendar'
 
   return (
     <Suspense fallback={<Spin style={{ display: 'block', marginTop: 80 }} />}>
     <Routes>
       <Route path="/admin" element={<AppLayout />}>
-        <Route index element={<Navigate to="calendar" replace />} />
+        <Route index element={<Navigate to={home} replace />} />
+        <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="schedule" element={<SchedulePage />} />
+        <Route path="appointments/new" element={<AppointmentFormPage />} />
+        <Route path="appointments/:id" element={<AppointmentDetailPage />} />
+        <Route path="appointments/:id/edit" element={<AppointmentFormPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="more" element={<MorePage />} />
+        <Route path="commissions" element={<CommissionsPage />} />
+        <Route path="shifts" element={<ShiftsPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="roles" element={<RolesPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="pos" element={<PosPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
@@ -66,8 +92,15 @@ export default function App() {
         <Route path="cashbook" element={<CashbookPage />} />
         <Route path="reports" element={<ReportsPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/admin/calendar" replace />} />
+      {/* Notification links (payload.url) use server paths. */}
+      <Route path="/appointments/:id" element={<RedirectAppointment />} />
+      <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
     </Suspense>
   )
+}
+
+function RedirectAppointment() {
+  const { id } = useParams()
+  return <Navigate to={`/admin/appointments/${id}`} replace />
 }

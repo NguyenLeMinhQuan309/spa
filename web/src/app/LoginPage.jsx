@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Card, Form, Input, Typography } from 'antd'
+import { Alert, Button, Form, Input } from 'antd'
 import { LockOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../api/client'
 import { useAuth } from './auth'
+import Logo from '../components/Logo'
 
 export default function LoginPage() {
   const tenantId = useAuth((s) => s.tenantId)
@@ -33,37 +34,47 @@ export default function LoginPage() {
   }
 
   return (
-    <div style={{ minHeight: '100%', display: 'grid', placeItems: 'center', padding: 16, background: 'linear-gradient(135deg,#fce4ec,#f3e5f5)' }}>
-      <Card style={{ width: 380, maxWidth: '100%' }}>
-        <Typography.Title level={3} style={{ textAlign: 'center', marginTop: 0 }}>
-          Quản lý Spa
-        </Typography.Title>
-        {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
-        <Form layout="vertical" initialValues={{ tenant_id: tenantId }} onFinish={onFinish} requiredMark={false}>
-          <Form.Item
-            name="tenant_id"
-            label="Mã cửa hàng"
-            rules={[{ required: true, message: 'Nhập mã cửa hàng' }]}
-            hidden={!showTenant}
-          >
-            <Input prefix={<ShopOutlined />} placeholder="tenant_id" />
-          </Form.Item>
-          <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
-            <Input prefix={<UserOutlined />} autoFocus autoComplete="username" />
-          </Form.Item>
-          <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
-            <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={loading} size="large">
-            Đăng nhập
-          </Button>
-          {!showTenant && (
-            <Button type="link" block onClick={() => setShowTenant(true)} style={{ marginTop: 8 }}>
-              Đổi mã cửa hàng
+    <div className="login">
+      <aside className="login-hero">
+        <div className="login-hero-in">
+          <Logo size={48} />
+          <h1>Chăm sóc khách hàng, không phải sổ sách.</h1>
+          <ul>
+            <li>Lịch hẹn theo từng nhân viên, chống trùng giờ</li>
+            <li>Thu ngân, liệu trình, thẻ trả trước trong một chỗ</li>
+            <li>Hoa hồng, ca làm và báo cáo tự tính</li>
+          </ul>
+        </div>
+      </aside>
+      <main className="login-main">
+        <div className="login-card">
+          <div className="login-mobile-logo">
+            <Logo size={44} />
+          </div>
+          <h2>Đăng nhập</h2>
+          <p className="login-sub">Chào mừng trở lại. Nhập tài khoản được cửa hàng cấp.</p>
+          {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
+          <Form layout="vertical" initialValues={{ tenant_id: tenantId }} onFinish={onFinish} requiredMark={false} size="large">
+            <Form.Item name="tenant_id" label="Mã cửa hàng" rules={[{ required: true, message: 'Nhập mã cửa hàng' }]} hidden={!showTenant}>
+              <Input prefix={<ShopOutlined />} placeholder="tenant_id" />
+            </Form.Item>
+            <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
+              <Input prefix={<UserOutlined />} autoFocus autoComplete="username" />
+            </Form.Item>
+            <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+              <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" block loading={loading}>
+              Đăng nhập
             </Button>
-          )}
-        </Form>
-      </Card>
+            {!showTenant && (
+              <Button type="link" block onClick={() => setShowTenant(true)} style={{ marginTop: 8 }}>
+                Đổi mã cửa hàng
+              </Button>
+            )}
+          </Form>
+        </div>
+      </main>
     </div>
   )
 }

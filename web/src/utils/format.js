@@ -44,6 +44,17 @@ export const APPT_STATUS = {
   no_show: { label: 'Không đến', color: 'red' },
 }
 
+/** Calendar block colors per status: [background, border]. */
+export const APPT_COLORS = {
+  booked: ['#e6f4ff', '#1677ff'],
+  confirmed: ['#f0f5ff', '#2f54eb'],
+  arrived: ['#fffbe6', '#faad14'],
+  in_service: ['#fff7e6', '#fa8c16'],
+  done: ['#f6ffed', '#52c41a'],
+  cancelled: ['#fafafa', '#bfbfbf'],
+  no_show: ['#fff1f0', '#ff4d4f'],
+}
+
 /** Mirrors check_transition in the backend. */
 export const APPT_NEXT = {
   booked: ['confirmed', 'arrived', 'cancelled', 'no_show'],
