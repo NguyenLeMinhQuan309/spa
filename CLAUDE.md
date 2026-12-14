@@ -4,7 +4,7 @@ This file guides Claude Code (claude.ai/code) when it works in this repository.
 
 ## Project state
 
-The design document [thiet-ke-ung-dung-quan-ly-spa.md](thiet-ke-ung-dung-quan-ly-spa.md), written in Vietnamese, specifies a multi-tenant spa management app (appointments, POS, CRM, treatment packages, prepaid wallet, inventory, staff commissions, cashbook, reports, online booking).
+The design document [thiet-ke-ung-dung-quan-ly-spa_1.md](thiet-ke-ung-dung-quan-ly-spa_1.md), written in Vietnamese, specifies a multi-tenant spa management app (appointments, POS, CRM, treatment packages, prepaid wallet, inventory, staff commissions, cashbook, reports, online booking).
 
 Implemented so far, all in `backend/`:
 - Roadmap step 1: the schema migration, staff auth, permission checks, and CRUD for branches, customers, categories, services and staff.
