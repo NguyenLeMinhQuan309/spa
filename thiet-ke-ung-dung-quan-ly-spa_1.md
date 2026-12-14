@@ -570,6 +570,8 @@ Dùng `SELECT ... FOR UPDATE` hoặc `UPDATE ... WHERE remaining > 0` để hai 
 ```
 # Xác thực
 POST   /auth/login                POST /auth/refresh        POST /auth/logout
+POST   /auth/password             (đổi mật khẩu; thu hồi các phiên khác)
+GET    /me                        (tên đăng nhập, vai trò, quyền)
 POST   /auth/otp/request          POST /auth/otp/verify     (khách hàng)
 
 # Nhân viên / quản lý
@@ -590,10 +592,15 @@ POST   /customers/:id/packages    (bán gói)
 POST   /customers/:id/wallet/topup
 POST   /inventory/receipts        POST /inventory/adjust    GET /inventory/levels
 POST   /shifts/check-in           POST /shifts/check-out
+GET    /shifts?from=&to=&branch_id=   POST /shifts   PATCH /shifts/:id   DELETE /shifts/:id
+GET    /me/staff                  GET /me/shifts            GET /me/appointments   GET /me/commissions
+GET    /roles                     POST /roles               PATCH /roles/:id       DELETE /roles/:id
+GET    /accounts                  (danh sách tài khoản đăng nhập)
+POST   /staff/:id/account         GET /staff/:id/account    PATCH /staff/:id/account  (tạo, đặt lại mật khẩu, khóa)
 GET    /staff/:id/commissions?month=
 GET    /reports/revenue?from=&to=&group_by=day|service|staff
 POST   /uploads/presign           (xin presigned URL tải ảnh)
-POST   /devices                   (đăng ký Web Push)
+POST   /devices               DELETE /devices   POST /devices/test   (Web Push)
 GET    /ws/calendar               (WebSocket cập nhật lịch realtime)
 
 # Khách hàng (đặt lịch online)
@@ -682,6 +689,16 @@ Dùng chính web ở trên, cài lên màn hình chính điện thoại ("Thêm 
 | Đăng nhập OTP khách | Bảng `otp_codes` |
 | Check-in ca làm | Gọi API, tùy chọn Geolocation (xin quyền) |
 | Offline cho nhân viên | Service worker + IndexedDB; thao tác ghi xếp hàng và gửi lại kèm `Idempotency-Key` |
+
+### Đã làm (bước 5)
+
+- `vite-plugin-pwa` chế độ `injectManifest`: service worker tự viết (`web/src/sw.js`) gồm precache giao diện, điều hướng SPA khi offline, cache `NetworkFirst` (`spa-api`) cho dữ liệu đọc của lịch, nhân viên, dịch vụ, phòng và thông báo.
+- Web Push: khóa VAPID trong `backend/.env`; app đăng ký qua `POST /devices`, hủy khi đăng xuất (`DELETE /devices`), thử bằng `POST /devices/test`. Khi app đang mở và được focus thì không hiện thông báo hệ thống (đã có toast qua WebSocket). Bấm thông báo mở đúng trang theo `payload.url`.
+- Nhắc cài app và nhắc cập nhật phiên bản mới; icon `pwa-192/512`, `maskable`, `apple-touch-icon`, `badge-96`.
+- Đăng xuất xóa cache `spa-api` để người dùng sau không thấy dữ liệu của người trước.
+- Trang ca làm (lịch tuần, check-in/out, sao chép tuần trước), tài khoản và vai trò (ma trận quyền), đổi mật khẩu.
+- **Chưa làm:** hàng đợi thao tác ghi khi offline (IndexedDB + `Idempotency-Key`).
+- Push cần HTTPS hoặc `localhost`; điện thoại mở `http://<IP LAN>` sẽ không có service worker.
 
 ### Hạn chế cần biết
 
