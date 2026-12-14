@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 
-use crate::{auth::jwt::JwtKeys, config::Config, push::Push, realtime::Hub};
+use crate::{auth::jwt::JwtKeys, config::Config, push::Push, realtime::Hub, sms::Sms};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -11,4 +11,5 @@ pub struct AppState {
     pub jwt: Arc<JwtKeys>,
     pub hub: Hub,
     pub push: Push,
+    pub sms: Sms,
 }

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
+import { uuid } from '../../utils/uuid'
 
-const newKey = () => crypto.randomUUID()
+const newKey = () => uuid()
 
 const empty = () => ({
   appointment: null, // { id, starts_at } when checking out an appointment

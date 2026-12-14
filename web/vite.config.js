@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'prompt',
         injectRegister: false, // registered by src/app/pwa.js
         includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'badge-96.png'],
-        injectManifest: { maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 },
+        injectManifest: { maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, globIgnores: ['**/exceljs*.js'] },
         manifest: {
           id: '/admin',
           name: 'Quản lý Spa',

@@ -9,6 +9,7 @@ import { useAuth } from '../../app/auth'
 import MoneyInput from '../../components/MoneyInput'
 import { printReceipt } from '../../components/printReceipt'
 import { INVOICE_STATUS, ITEM_TYPES, PAY_METHODS, dayjs, fmtDateTime, formatVND, payLabel, toApi } from '../../utils/format'
+import { uuid } from '../../utils/uuid'
 
 export default function InvoicesPage() {
   const { branch, branchId, tz } = useCurrentBranch()
@@ -97,7 +98,7 @@ function InvoiceDrawer({ id, branch, tz, onClose }) {
   async function pay(v) {
     setBusy(true)
     try {
-      const r = await api.post(`/invoices/${id}/payments`, { payments: [{ method: v.method, amount: v.amount }] }, { headers: { 'Idempotency-Key': crypto.randomUUID() } })
+      const r = await api.post(`/invoices/${id}/payments`, { payments: [{ method: v.method, amount: v.amount }] }, { headers: { 'Idempotency-Key': uuid() } })
       refresh(r.data)
       setPayOpen(false)
       message.success('Đã thu tiền')

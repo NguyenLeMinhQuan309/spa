@@ -9,6 +9,7 @@ mod jobs;
 mod modules;
 mod push;
 mod realtime;
+mod sms;
 mod state;
 
 use std::sync::Arc;
@@ -102,9 +103,14 @@ async fn serve(cfg: Config, pool: sqlx::PgPool) -> Result<(), Box<dyn std::error
     };
     let hub = realtime::Hub::default();
     let push = push::Push::new(pool.clone(), hub.clone(), vapid, cfg.push_extra_hosts.clone());
-    jobs::spawn(pool.clone(), push.clone());
+    let sms = sms::Sms::new(cfg.sms_webhook_url.as_deref(), cfg.sms_webhook_token.clone())?;
+    if !sms.enabled() {
+        tracing::warn!("SMS_WEBHOOK_URL not set: OTP codes and reminders are only logged");
+    }
+    jobs::spawn(pool.clone(), push.clone(), sms.clone());
     let state = AppState {
         push,
+        sms,
         pool,
         cfg: Arc::new(cfg),
         jwt: Arc::new(jwt),

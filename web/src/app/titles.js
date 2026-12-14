@@ -16,6 +16,7 @@ export const TITLES = [
   ['/admin/cashbook', 'Sổ quỹ', true],
   ['/admin/staff', 'Nhân viên', true],
   ['/admin/commissions', 'Hoa hồng', true],
+  ['/admin/payroll', 'Bảng lương', true],
   ['/admin/shifts', 'Ca làm', true],
   ['/admin/accounts', 'Tài khoản', true],
   ['/admin/roles', 'Vai trò & quyền', true],
@@ -24,6 +25,7 @@ export const TITLES = [
   ['/admin/products', 'Sản phẩm', true],
   ['/admin/inventory', 'Kho', true],
   ['/admin/rooms', 'Phòng / giường', true],
+  ['/admin/online-booking', 'Đặt lịch online', true],
   ['/admin/calendar', 'Lịch dạng lưới', true],
 ]
 

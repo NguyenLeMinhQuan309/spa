@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import PageBoundary from '../components/PageBoundary'
 import { NavBar, Popup, SafeArea, TabBar } from 'antd-mobile'
 import { Select } from 'antd'
 import { AppstoreOutlined, BellOutlined, CalendarOutlined, DashboardOutlined, FileAddOutlined, PlusOutlined, ScheduleOutlined } from '@ant-design/icons'
@@ -65,7 +66,7 @@ export default function MobileLayout() {
           {title}
         </NavBar>
       </div>
-      <main className="m-main">{branchId ? <Outlet /> : null}</main>
+      <main className="m-main">{branchId ? <PageBoundary><Outlet /></PageBoundary> : null}</main>
       <div className="m-tabbar">
         <TabBar activeKey={active} onChange={(key) => (key === 'plus' ? setSheet(true) : navigate(key))}>
           {TABS.map((t) => (

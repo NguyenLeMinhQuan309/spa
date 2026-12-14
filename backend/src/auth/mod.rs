@@ -1,8 +1,9 @@
 //! Staff authentication: username/password login, short-lived JWT access
 //! tokens, and refresh tokens rotated per device and kept in an HttpOnly cookie.
-//! Customer OTP login is a later roadmap step.
+//! Customers sign in by OTP (`customer.rs`).
 
 pub mod current_user;
+pub mod customer;
 pub mod jwt;
 pub mod password;
 
@@ -38,6 +39,7 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/logout", post(logout))
         .route("/auth/password", post(change_password))
         .route("/me", get(me))
+        .merge(customer::routes())
 }
 
 #[derive(Deserialize)]
@@ -228,7 +230,7 @@ async fn me(State(st): State<AppState>, user: CurrentUser) -> AppResult<Json<MeR
 
 // ---------- helpers ----------
 
-async fn issue_refresh(
+pub(crate) async fn issue_refresh(
     tx: &mut Transaction<'_, Postgres>,
     st: &AppState,
     user_id: Uuid,
@@ -263,6 +265,7 @@ fn token_response(
         perms: user.permissions.clone(),
         iat: now,
         exp: now + st.cfg.access_ttl_secs,
+        typ: None,
     };
     let access_token = st
         .jwt
@@ -291,7 +294,7 @@ fn cookie(st: &AppState, value: &str, max_age: i64) -> AppResult<HeaderValue> {
     HeaderValue::from_str(&s).map_err(|e| AppError::Internal(e.to_string()))
 }
 
-fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
     headers
         .get_all(header::COOKIE)
         .iter()
@@ -302,7 +305,7 @@ fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
         .map(|(_, v)| v.to_string())
 }
 
-fn sha256_hex(s: &str) -> String {
+pub(crate) fn sha256_hex(s: &str) -> String {
     hex::encode(Sha256::digest(s.as_bytes()))
 }
 

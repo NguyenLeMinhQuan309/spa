@@ -4,6 +4,7 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { useProducts } from '../../api/hooks'
+import { uuid } from '../../utils/uuid'
 
 /** Bill of materials (định mức vật tư) used up by one session of a service. */
 export default function MaterialsModal({ service, editable, onClose }) {
@@ -73,7 +74,7 @@ export default function MaterialsModal({ service, editable, onClose }) {
           </Flex>
         ))}
         {editable && (
-          <Button icon={<PlusOutlined />} onClick={() => edit((l) => [...l, { key: crypto.randomUUID(), product_id: null, quantity: 1 }])}>
+          <Button icon={<PlusOutlined />} onClick={() => edit((l) => [...l, { key: uuid(), product_id: null, quantity: 1 }])}>
             Thêm vật tư
           </Button>
         )}

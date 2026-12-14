@@ -11,6 +11,7 @@ import { Receipt } from '../../components/Receipt'
 import { printReceipt } from '../../components/printReceipt'
 import { ITEM_TYPES, PAY_METHODS, dayjs, fmtQty, fmtTime, formatVND } from '../../utils/format'
 import { lineTotal, sessionsInCart, toItems, totals, useCart } from './cart'
+import { uuid } from '../../utils/uuid'
 
 const TOPUP_PRESETS = [500_000, 1_000_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000]
 
@@ -54,7 +55,7 @@ export default function PosPage() {
           appointment: { id: a.id, starts_at: a.starts_at },
           customer: a.customer_id ? { id: a.customer_id, full_name: a.customer_name, phone: a.customer_phone } : null,
           lines: a.items.map((i) => ({
-            key: crypto.randomUUID(),
+            key: uuid(),
             item_type: 'service',
             ref_id: i.service_id,
             name: i.service_name,
@@ -143,7 +144,7 @@ export default function PosPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const fixKeys = (list) => list.map((x) => ({ ...x, key: x.key === 'auto' ? crypto.randomUUID() : x.key }))
+  const fixKeys = (list) => list.map((x) => ({ ...x, key: x.key === 'auto' ? uuid() : x.key }))
   const setPayment = (key, patch) => cart.setPayments(fixKeys(t.payments.map((p) => (p.key === key ? { ...p, ...patch } : p))))
 
   /** Pays as much as the wallet allows; the rest stays in cash. */
@@ -152,8 +153,8 @@ export default function PosPage() {
     const amount = Math.min(walletBalance, t.total)
     const rest = t.total - amount
     cart.setPayments([
-      { key: crypto.randomUUID(), method: 'wallet', amount },
-      ...(rest > 0 ? [{ key: crypto.randomUUID(), method: others[0]?.method ?? 'cash', amount: rest }] : []),
+      { key: uuid(), method: 'wallet', amount },
+      ...(rest > 0 ? [{ key: uuid(), method: others[0]?.method ?? 'cash', amount: rest }] : []),
     ])
   }
 
@@ -483,7 +484,7 @@ export default function PosPage() {
             <Flex gap={8} wrap>
               <Button
                 icon={<PlusOutlined />}
-                onClick={() => cart.setPayments([...fixKeys(t.payments), { key: crypto.randomUUID(), method: 'bank', amount: Math.max(0, t.owed) }])}
+                onClick={() => cart.setPayments([...fixKeys(t.payments), { key: uuid(), method: 'bank', amount: Math.max(0, t.owed) }])}
               >
                 Thêm hình thức
               </Button>

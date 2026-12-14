@@ -123,6 +123,24 @@ const VI = {
   'already checked in': 'Bạn đang trong ca rồi',
   'not checked in': 'Bạn chưa vào ca',
   'a request with this Idempotency-Key is still in progress': 'Yêu cầu đang được xử lý, vui lòng đợi',
+  'enter a valid mobile number': 'Số điện thoại không hợp lệ',
+  'too many codes requested; try again later': 'Bạn đã lấy mã quá nhiều lần, vui lòng thử lại sau',
+  'could not send the code; try again later': 'Chưa gửi được mã, vui lòng thử lại sau',
+  'full_name is required for a new customer': 'Vui lòng nhập họ tên',
+  'the code has expired; ask for a new one': 'Mã đã hết hạn, vui lòng lấy mã mới',
+  'the code is wrong': 'Mã xác nhận không đúng',
+  'this time is no longer available': 'Khung giờ này vừa có người đặt, vui lòng chọn giờ khác',
+  'this phone already has 3 upcoming online bookings': 'Số điện thoại này đã có 3 lịch hẹn sắp tới. Vui lòng liên hệ cửa hàng để đặt thêm',
+  'choose between 1 and 5 services': 'Chọn từ 1 đến 5 dịch vụ',
+  'a service cannot be booked online': 'Có dịch vụ không đặt online được',
+  'this branch does not take online bookings': 'Chi nhánh này chưa nhận đặt lịch online',
+  'this staff member does not take online bookings': 'Nhân viên này không nhận lịch online',
+  'pick a date within the next 30 days': 'Chỉ đặt được trong 30 ngày tới',
+  'this appointment can no longer be cancelled': 'Lịch hẹn này không hủy được nữa',
+  'it is too late to cancel online; please call the shop': 'Đã quá hạn hủy online, vui lòng gọi cho cửa hàng',
+  'the note may be at most 500 characters': 'Ghi chú tối đa 500 ký tự',
+  'times must be HH:MM': 'Giờ không hợp lệ',
+  'closing time must be after opening time': 'Giờ đóng cửa phải sau giờ mở cửa',
 }
 
 /** Machine-readable details of an error (e.g. `{ item_index, suggested_starts_at }`). */
@@ -134,6 +152,8 @@ export function errorMessage(err) {
     if (VI[msg]) return VI[msg]
     if (msg.startsWith('duplicate value')) return 'Dữ liệu bị trùng (mã hoặc tên đã tồn tại)'
     if (msg.includes('not found, inactive or not for sale')) return 'Sản phẩm không tồn tại, ngừng bán hoặc chỉ dùng nội bộ'
+    const wait = msg.match(/^wait (\d+) seconds/)
+    if (wait) return `Vui lòng đợi ${wait[1]} giây rồi lấy mã mới`
     if (msg.startsWith('cannot change status')) return 'Không thể chuyển sang trạng thái này'
     if (msg.includes('can no longer be rescheduled')) return 'Lịch hẹn đã đóng, không thể đổi lịch'
     if (msg.startsWith('only ')) return msg.replace(/only (\d+) VND is still owed/, (_, n) => `Chỉ còn nợ ${Number(n).toLocaleString('vi-VN')} ₫`)

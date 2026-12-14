@@ -14,6 +14,8 @@ pub struct Staff {
     /// VND. Returned only to callers with `staff.manage`; `null` otherwise.
     pub base_salary: Option<i64>,
     pub is_active: bool,
+    /// Customers can be booked with them online.
+    pub online_booking: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -40,6 +42,7 @@ pub struct UpdateStaff {
     pub position: Option<Option<String>>,
     pub base_salary: Option<i64>,
     pub is_active: Option<bool>,
+    pub online_booking: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]

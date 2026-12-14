@@ -11,6 +11,8 @@ pub mod invoice;
 pub mod me;
 pub mod notification;
 pub mod package;
+pub mod payroll;
+pub mod public_booking;
 pub mod report;
 pub mod room;
 pub mod shift;
@@ -40,6 +42,8 @@ pub fn routes() -> Router<AppState> {
         .merge(me::routes())
         .merge(notification::routes())
         .merge(package::handler::routes())
+        .merge(payroll::routes())
+        .merge(public_booking::routes())
         .merge(report::routes())
         .merge(room::routes())
         .merge(shift::routes())

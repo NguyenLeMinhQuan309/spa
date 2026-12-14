@@ -51,6 +51,9 @@ impl FromRequestParts<AppState> for CurrentUser {
             .jwt
             .verify(token)
             .map_err(|_| AppError::Unauthorized)?;
+        if claims.typ.is_some() {
+            return Err(AppError::Unauthorized);
+        }
         Ok(Self {
             user_id: claims.sub,
             tenant_id: claims.tid,

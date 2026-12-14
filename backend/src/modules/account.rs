@@ -43,6 +43,7 @@ pub const PERMISSIONS: &[&str] = &[
     "cashbook.view",
     "cashbook.manage",
     "report.view",
+    "payroll.view",
     "branch.manage",
 ];
 

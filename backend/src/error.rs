@@ -23,6 +23,12 @@ pub enum AppError {
     /// 409 with machine-readable details, e.g. which appointment item clashed.
     #[error("{0}")]
     ConflictWith(String, serde_json::Value),
+    /// 429, e.g. OTP codes requested too often.
+    #[error("{0}")]
+    TooManyRequests(String),
+    /// 503: a provider we depend on (SMS) failed.
+    #[error("{0}")]
+    Unavailable(String),
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -41,6 +47,8 @@ impl AppError {
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::Conflict(_) | Self::ConflictWith(..) => (StatusCode::CONFLICT, "conflict"),
+            Self::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
+            Self::Unavailable(_) => (StatusCode::SERVICE_UNAVAILABLE, "unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }

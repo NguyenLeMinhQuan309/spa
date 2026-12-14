@@ -5,7 +5,7 @@ use super::dto::{Category, Service, UpdateService};
 use crate::error::AppResult;
 
 const SERVICE_COLS: &str =
-    "id, category_id, name, price, duration_min, perform_comm_type, perform_comm_value, sell_comm_type, sell_comm_value, is_active";
+    "id, category_id, name, price, duration_min, perform_comm_type, perform_comm_value, sell_comm_type, sell_comm_value, is_active, online_booking";
 
 pub async fn list_categories(
     pool: &PgPool,
@@ -138,6 +138,9 @@ pub async fn update_service(
     }
     if let Some(v) = u.sell_comm_value {
         sep.push("sell_comm_value = ").push_bind_unseparated(v);
+    }
+    if let Some(v) = u.online_booking {
+        sep.push("online_booking = ").push_bind_unseparated(v);
     }
     if let Some(v) = u.is_active {
         sep.push("is_active = ").push_bind_unseparated(v);

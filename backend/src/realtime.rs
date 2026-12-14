@@ -174,6 +174,9 @@ async fn authenticate(
         .jwt
         .verify(&msg.token)
         .map_err(|_| "invalid or expired token")?;
+    if claims.typ.is_some() {
+        return Err("forbidden");
+    }
     let user = CurrentUser {
         user_id: claims.sub,
         tenant_id: claims.tid,

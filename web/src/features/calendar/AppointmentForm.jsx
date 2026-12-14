@@ -7,6 +7,7 @@ import { useAvailability, useMyStaff, useRooms, useServices, useStaff } from '..
 import { useAuth } from '../../app/auth'
 import CustomerPicker from '../../components/CustomerPicker'
 import { APPT_SOURCES, dayjs, formatVND, inTz, toApi } from '../../utils/format'
+import { uuid } from '../../utils/uuid'
 
 const HM = 'HH:mm'
 let seq = 0
@@ -76,7 +77,7 @@ export default function AppointmentForm({ appt, defaults, branchId, tz, onDone, 
   const [rows, setRows] = useState(init.rows)
   const [problem, setProblem] = useState(null) // { index, text, suggestion }
   const [saving, setSaving] = useState(false)
-  const idemKey = useRef(crypto.randomUUID())
+  const idemKey = useRef(uuid())
   // seller_staff_id undefined = not chosen yet: the signed-in staff member (§10.5).
   const sellerOf = (r) => (r.seller_staff_id === undefined ? (me?.id ?? null) : r.seller_staff_id)
 
@@ -124,7 +125,7 @@ export default function AppointmentForm({ appt, defaults, branchId, tz, onDone, 
       const res = appt
         ? await api.patch(`/appointments/${appt.id}`, body)
         : await api.post('/appointments', { branch_id: branchId, ...body }, { headers: { 'Idempotency-Key': idemKey.current } })
-      idemKey.current = crypto.randomUUID()
+      idemKey.current = uuid()
       qc.invalidateQueries({ queryKey: ['appointments'] })
       qc.invalidateQueries({ queryKey: ['availability'] })
       qc.invalidateQueries({ queryKey: ['appointment'] })

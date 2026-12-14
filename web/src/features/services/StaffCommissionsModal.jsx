@@ -7,6 +7,7 @@ import { useCurrentBranch, useStaff } from '../../api/hooks'
 import CommissionInput from '../../components/CommissionInput'
 import { commFrom, commTo } from '../../utils/commission'
 import { fmtRate } from '../../utils/format'
+import { uuid } from '../../utils/uuid'
 
 /**
  * Per-staff commission overrides for one service (§11). An empty rate
@@ -114,7 +115,7 @@ export default function StaffCommissionsModal({ service, editable, onClose }) {
       )}
       {editable && (
         <Flex style={{ marginTop: 8 }}>
-          <Button icon={<PlusOutlined />} onClick={() => edit((l) => [...l, { key: crypto.randomUUID(), staff_id: undefined, perform: null, sell: null }])}>
+          <Button icon={<PlusOutlined />} onClick={() => edit((l) => [...l, { key: uuid(), staff_id: undefined, perform: null, sell: null }])}>
             Thêm nhân viên
           </Button>
         </Flex>

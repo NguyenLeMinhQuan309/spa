@@ -15,6 +15,7 @@ export const MODULES = {
   inventory: { label: 'Kho', actions: { view: 'Xem tồn', manage: 'Nhập kho, kiểm kho' } },
   cashbook: { label: 'Sổ quỹ', actions: { view: 'Xem', manage: 'Ghi thu chi' } },
   report: { label: 'Báo cáo', actions: { view: 'Xem báo cáo, tổng quan' } },
+  payroll: { label: 'Bảng lương', actions: { view: 'Xem, xuất Excel bảng lương' } },
   branch: { label: 'Chi nhánh', actions: { manage: 'Chi nhánh, phòng / giường' } },
 }
 
@@ -58,7 +59,7 @@ export const PRESETS = [
   { name: 'Kỹ thuật viên', permissions: ['appointment.view', 'appointment.update', 'customer.view'] },
   {
     name: 'Quản lý',
-    permissions: ['appointment.*', 'invoice.*', 'customer.*', 'service.*', 'staff.*', 'inventory.*', 'cashbook.*', 'report.view'],
+    permissions: ['appointment.*', 'invoice.*', 'customer.*', 'service.*', 'staff.*', 'inventory.*', 'cashbook.*', 'report.view', 'payroll.view'],
   },
 ]
 

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Spin } from 'antd'
 import axios from 'axios'
 import { useAuth } from './auth'
@@ -26,9 +26,12 @@ const AppointmentFormPage = lazy(() => import('../features/schedule/AppointmentP
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'))
 const MorePage = lazy(() => import('../features/more/MorePage'))
 const CommissionsPage = lazy(() => import('../features/commissions/CommissionsPage'))
+const PayrollPage = lazy(() => import('../features/payroll/PayrollPage'))
 const ShiftsPage = lazy(() => import('../features/team/ShiftsPage'))
 const AccountsPage = lazy(() => import('../features/team/AccountsPage'))
 const RolesPage = lazy(() => import('../features/team/RolesPage'))
+const OnlineBookingPage = lazy(() => import('../features/booking/OnlineBookingPage'))
+const BookingApp = lazy(() => import('../features/booking/BookingApp'))
 
 /** On load, try to resume the session from the refresh cookie. */
 function useBootstrap() {
@@ -45,7 +48,22 @@ function useBootstrap() {
   }, [])
 }
 
+/** `/book/*` is the customers' booking site, with its own session; the rest is the staff app. */
 export default function App() {
+  const { pathname } = useLocation()
+  if (pathname === '/book' || pathname.startsWith('/book/')) {
+    return (
+      <Suspense fallback={<Spin size="large" style={{ display: 'block', marginTop: 120 }} />}>
+        <Routes>
+          <Route path="/book/*" element={<BookingApp />} />
+        </Routes>
+      </Suspense>
+    )
+  }
+  return <StaffApp />
+}
+
+function StaffApp() {
   useBootstrap()
   const ready = useAuth((s) => s.ready)
   const me = useAuth((s) => s.me)
@@ -76,9 +94,11 @@ export default function App() {
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="more" element={<MorePage />} />
         <Route path="commissions" element={<CommissionsPage />} />
+        <Route path="payroll" element={<PayrollPage />} />
         <Route path="shifts" element={<ShiftsPage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="roles" element={<RolesPage />} />
+        <Route path="online-booking" element={<OnlineBookingPage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="pos" element={<PosPage />} />
         <Route path="invoices" element={<InvoicesPage />} />

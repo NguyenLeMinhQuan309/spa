@@ -89,6 +89,33 @@ pub async fn create(
     idem_key: Option<String>,
     input: CreateAppointment,
 ) -> AppResult<Outcome<Appointment>> {
+    create_as(pool, hub, push, user, Some(user.user_id), idem_key, input).await
+}
+
+/// A booking made by the customer (online): no staff user, no price
+/// overrides. The idempotency key is scoped to the customer.
+pub async fn create_online(
+    pool: &PgPool,
+    hub: &Hub,
+    push: &Push,
+    tenant_id: Uuid,
+    customer_id: Uuid,
+    idem_key: Option<String>,
+    input: CreateAppointment,
+) -> AppResult<Outcome<Appointment>> {
+    let actor = CurrentUser { user_id: customer_id, tenant_id, perms: vec![] };
+    create_as(pool, hub, push, &actor, None, idem_key, input).await
+}
+
+async fn create_as(
+    pool: &PgPool,
+    hub: &Hub,
+    push: &Push,
+    user: &CurrentUser,
+    created_by: Option<Uuid>,
+    idem_key: Option<String>,
+    input: CreateAppointment,
+) -> AppResult<Outcome<Appointment>> {
     let tenant_id = user.tenant_id;
     let mut tx = pool.begin().await?;
     if let Some(prev) = idem::claim(&mut tx, user.user_id, idem_key.as_deref()).await? {
@@ -119,7 +146,7 @@ pub async fn create(
             ends_at,
             source: optional(input.source),
             note: optional(input.note),
-            created_by: user.user_id,
+            created_by,
         },
     )
     .await?;

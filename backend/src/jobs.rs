@@ -7,12 +7,15 @@ use std::time::Duration;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::push::{Message, Push};
+use crate::{
+    push::{Message, Push},
+    sms::Sms,
+};
 
 /// Staff are reminded this many minutes before an appointment.
 const REMIND_BEFORE_MIN: i32 = 30;
 
-pub fn spawn(pool: PgPool, push: Push) {
+pub fn spawn(pool: PgPool, push: Push, sms: Sms) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(60));
         loop {
@@ -22,6 +25,9 @@ pub fn spawn(pool: PgPool, push: Push) {
             }
             if let Err(e) = remind_checkout(&pool, &push).await {
                 tracing::warn!("check-out reminder job: {e}");
+            }
+            if let Err(e) = remind_customers(&pool, &sms).await {
+                tracing::warn!("customer reminder job: {e}");
             }
         }
     });
@@ -96,6 +102,60 @@ async fn remind_checkout(pool: &PgPool, push: &Push) -> Result<(), sqlx::Error> 
                 tag: Some(format!("shift-{shift}")),
             },
         );
+    }
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+struct CustomerDue {
+    appointment_id: Uuid,
+    customer_id: Uuid,
+    phone: String,
+    at: String,
+    shop: String,
+    branch: String,
+    branch_phone: Option<String>,
+}
+
+/// Texts each customer once about an appointment in the next 24 hours
+/// (at least an hour away, and booked over two hours ago, so a booking made
+/// just now is not echoed back). Each text is also stored in `notifications`.
+async fn remind_customers(pool: &PgPool, sms: &Sms) -> Result<(), sqlx::Error> {
+    let due = sqlx::query_as::<_, CustomerDue>(
+        "UPDATE appointments a SET customer_reminded_at = now() \
+         FROM customers c, branches b, tenants t \
+         WHERE c.id = a.customer_id AND b.id = a.branch_id AND t.id = a.tenant_id \
+           AND a.customer_reminded_at IS NULL AND a.status IN ('booked', 'confirmed') \
+           AND c.deleted_at IS NULL AND c.phone IS NOT NULL \
+           AND a.starts_at > now() + interval '1 hour' AND a.starts_at <= now() + interval '24 hours' \
+           AND a.created_at < now() - interval '2 hours' \
+         RETURNING a.id AS appointment_id, c.id AS customer_id, c.phone, \
+                   to_char(a.starts_at AT TIME ZONE b.timezone, 'HH24:MI DD/MM') AS at, \
+                   t.name AS shop, b.name AS branch, b.phone AS branch_phone",
+    )
+    .fetch_all(pool)
+    .await?;
+    for d in due {
+        let call = d.branch_phone.map(|p| format!(" Doi/huy lich vui long goi {p}.")).unwrap_or_default();
+        let text = format!("{}: nhac ban co lich hen luc {} tai {}.{call}", d.shop, d.at, d.branch);
+        let sent = match sms.send(&d.phone, &text, "appointment_reminder").await {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::warn!("reminder sms failed: {e}");
+                false
+            }
+        };
+        sqlx::query(
+            "INSERT INTO notifications (id, customer_id, channel, kind, title, body, payload, sent_at) \
+             VALUES ($1, $2, 'sms', 'appointment_reminder', 'Nhắc lịch hẹn', $3, $4, CASE WHEN $5 THEN now() END)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(d.customer_id)
+        .bind(&text)
+        .bind(serde_json::json!({ "appointment_id": d.appointment_id }))
+        .bind(sent)
+        .execute(pool)
+        .await?;
     }
     Ok(())
 }

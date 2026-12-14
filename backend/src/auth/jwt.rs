@@ -12,7 +12,14 @@ pub struct Claims {
     pub perms: Vec<String>,
     pub iat: i64,
     pub exp: i64,
+    /// `None` for staff; `Some("customer")` for a customer signed in by OTP,
+    /// whose `sub` is the customer id. Staff extractors reject customer
+    /// tokens and the other way round.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typ: Option<String>,
 }
+
+pub const CUSTOMER: &str = "customer";
 
 pub struct JwtKeys {
     enc: EncodingKey,
@@ -54,6 +61,7 @@ mod tests {
             perms: vec!["*".into()],
             iat: now,
             exp: now + exp_offset,
+            typ: None,
         }
     }
 

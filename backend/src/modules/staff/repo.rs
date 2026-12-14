@@ -4,7 +4,7 @@ use uuid::Uuid;
 use super::dto::{CreateStaff, Staff, UpdateStaff};
 use crate::error::AppResult;
 
-const COLS: &str = "id, branch_id, user_id, full_name, phone, position, base_salary, is_active";
+const COLS: &str = "id, branch_id, user_id, full_name, phone, position, base_salary, is_active, online_booking";
 
 pub async fn list(
     pool: &PgPool,
@@ -78,6 +78,9 @@ pub async fn update(
     }
     if let Some(v) = u.base_salary {
         sep.push("base_salary = ").push_bind_unseparated(v);
+    }
+    if let Some(v) = u.online_booking {
+        sep.push("online_booking = ").push_bind_unseparated(v);
     }
     if let Some(v) = u.is_active {
         sep.push("is_active = ").push_bind_unseparated(v);

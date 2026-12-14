@@ -38,6 +38,8 @@ pub struct Service {
     pub sell_comm_type: String,
     pub sell_comm_value: i64,
     pub is_active: bool,
+    /// Customers may book it online.
+    pub online_booking: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,6 +68,7 @@ pub struct UpdateService {
     pub sell_comm_type: Option<String>,
     pub sell_comm_value: Option<i64>,
     pub is_active: Option<bool>,
+    pub online_booking: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]

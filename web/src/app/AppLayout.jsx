@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import PageBoundary from '../components/PageBoundary'
 import { App, Avatar, Badge, Button, Dropdown, Grid, Layout, Menu, Select } from 'antd'
 import {
   AccountBookOutlined,
@@ -7,6 +8,8 @@ import {
   BarChartOutlined,
   BellOutlined,
   DashboardOutlined,
+  DollarOutlined,
+  GlobalOutlined,
   PercentageOutlined,
   DatabaseOutlined,
   GiftOutlined,
@@ -57,6 +60,7 @@ const MENU = [
       { key: 'products', icon: <ShopOutlined />, label: 'Sản phẩm', perm: 'service.view' },
       { key: 'inventory', icon: <DatabaseOutlined />, label: 'Kho', perm: 'inventory.view' },
       { key: 'rooms', icon: <HomeOutlined />, label: 'Phòng / giường', perm: 'branch.manage' },
+      { key: 'online-booking', icon: <GlobalOutlined />, label: 'Đặt lịch online', perm: 'branch.manage' },
     ],
   },
   {
@@ -65,6 +69,7 @@ const MENU = [
       { key: 'staff', icon: <TeamOutlined />, label: 'Nhân viên', perm: 'staff.view' },
       { key: 'shifts', icon: <ScheduleOutlined />, label: 'Ca làm', perm: null },
       { key: 'commissions', icon: <PercentageOutlined />, label: 'Hoa hồng', perm: null },
+      { key: 'payroll', icon: <DollarOutlined />, label: 'Bảng lương', perm: 'payroll.view' },
       { key: 'accounts', icon: <IdcardOutlined />, label: 'Tài khoản', perm: 'staff.manage' },
       { key: 'roles', icon: <SafetyOutlined />, label: 'Vai trò', perm: 'staff.manage' },
     ],
@@ -241,7 +246,7 @@ function DesktopLayout() {
             </button>
           </Dropdown>
         </Layout.Header>
-        <Layout.Content className="d-content">{branchId ? <Outlet /> : null}</Layout.Content>
+        <Layout.Content className="d-content">{branchId ? <PageBoundary><Outlet /></PageBoundary> : null}</Layout.Content>
       </Layout>
       <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
     </Layout>

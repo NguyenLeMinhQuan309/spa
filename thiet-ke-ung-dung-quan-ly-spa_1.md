@@ -19,7 +19,7 @@
 | Sổ quỹ | Thu/chi, đóng ca, đối soát tiền mặt |
 | Báo cáo | Doanh thu, công nợ, hiệu suất nhân viên, khách quay lại, tồn kho |
 | Hệ thống | Đa chi nhánh, phân quyền, nhật ký thao tác |
-| Đặt lịch online | Khách tự đặt lịch, đăng nhập OTP, xem thẻ/liệu trình |
+| Đặt lịch online | Khách tự đặt lịch bằng tên và số điện thoại (không xác thực OTP), xem và hủy lịch đã đặt từ máy mình |
 
 ---
 
@@ -573,6 +573,7 @@ POST   /auth/login                POST /auth/refresh        POST /auth/logout
 POST   /auth/password             (đổi mật khẩu; thu hồi các phiên khác)
 GET    /me                        (tên đăng nhập, vai trò, quyền)
 POST   /auth/otp/request          POST /auth/otp/verify     (khách hàng)
+POST   /auth/customer/refresh     POST /auth/customer/logout   (cookie riêng spa_crt)
 
 # Nhân viên / quản lý
 GET    /appointments?from=&to=&branch_id=&staff_ids=&status=&payment_status=
@@ -598,15 +599,23 @@ GET    /roles                     POST /roles               PATCH /roles/:id    
 GET    /accounts                  (danh sách tài khoản đăng nhập)
 POST   /staff/:id/account         GET /staff/:id/account    PATCH /staff/:id/account  (tạo, đặt lại mật khẩu, khóa)
 GET    /staff/:id/commissions?month=
+GET    /payroll?branch_id=&month=YYYY-MM     (bảng lương: lương cơ bản, ngày công, hoa hồng)
+GET    /payroll/lines?branch_id=&month=&staff_id=   (dòng hoa hồng để xuất Excel)
 GET    /reports/revenue?from=&to=&group_by=day|service|staff
 POST   /uploads/presign           (xin presigned URL tải ảnh)
 POST   /devices               DELETE /devices   POST /devices/test   (Web Push)
 GET    /ws/calendar               (WebSocket cập nhật lịch realtime)
 
 # Khách hàng (đặt lịch online)
-GET    /customer/availability?service_id=&date=
-POST   /customer/appointments     PATCH /customer/appointments/:id
-GET    /customer/me/packages      GET /customer/me/history
+GET    /public/:tenant_id/info    (chi nhánh, dịch vụ, nhân viên nhận lịch online; không cần đăng nhập)
+GET    /public/:tenant_id/slots?branch_id=&date=&service_ids=&staff_id=   (giờ trống)
+POST   /public/:tenant_id/appointments            (đặt lịch bằng tên + số điện thoại, trả về manage_token)
+GET    /public/:tenant_id/appointments/:id        POST /public/:tenant_id/appointments/:id/cancel   (header X-Booking-Token)
+# Các API dưới đây cần đăng nhập OTP; vẫn còn trong backend nhưng trang đặt lịch không dùng
+GET    /customer/me               GET /customer/appointments
+POST   /customer/appointments     PATCH /customer/appointments/:id   (chỉ hủy, trước 2 giờ)
+GET    /customer/packages         GET /customer/history
+PATCH  /branches/:id              (giờ mở cửa, bật/tắt đặt online)
 ```
 
 - Mọi API khách hàng luôn lọc theo `customer_id` lấy từ token, không lấy từ request.
@@ -731,7 +740,7 @@ Không phải làm lại gì: có thể bọc chính bản build Vite bằng **C
 3. **Web cốt lõi:** lịch hẹn + POS + thanh toán trong một transaction. Xong bước này spa đã dùng được (MVP).
 4. **Mở rộng nghiệp vụ:** liệu trình, thẻ trả trước, kho + định mức, hoa hồng, sổ quỹ, báo cáo.
 5. **PWA cho nhân viên:** giao diện mobile, check-in, hoa hồng, Web Push.
-6. **Đặt lịch online cho khách:** OTP, giờ trống, nhắc lịch qua Zalo/SMS.
+6. **Đặt lịch online cho khách:** giờ trống, nhắc lịch qua Zalo/SMS. *Đã làm:* trang `/book/<mã cửa hàng>`; khách chỉ nhập tên và số điện thoại, không xác thực OTP (quyết định 12/2026). Mỗi lịch có một mã quản lý ngẫu nhiên (lưu dạng hash) giữ trên máy khách để xem và hủy; mỗi số điện thoại tối đa 3 lịch online sắp tới; giờ trống theo giờ mở cửa và ca làm (bước 30 phút, đặt trước ít nhất 60 phút, tối đa 30 ngày); một nhân viên làm liền các dịch vụ đã chọn; khách tự hủy trước 2 giờ; tin nhắn OTP và nhắc lịch gửi qua webhook `SMS_WEBHOOK_URL` để nối với nhà cung cấp SMS/Zalo ZNS.
 7. **Về sau:** đa chi nhánh nâng cao, Tauri cho máy POS, Capacitor nếu cần lên cửa hàng ứng dụng.
 
 ---

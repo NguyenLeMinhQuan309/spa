@@ -17,6 +17,9 @@ pub struct Config {
     pub vapid_subject: String,
     /// Extra push endpoint hosts (`host:port`, plain HTTP allowed) for local tests.
     pub push_extra_hosts: Vec<String>,
+    /// Where customer texts (OTP, reminders) are POSTed; logged only when unset.
+    pub sms_webhook_url: Option<String>,
+    pub sms_webhook_token: Option<String>,
 }
 
 impl Config {
@@ -40,6 +43,8 @@ impl Config {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
+            sms_webhook_url: env::var("SMS_WEBHOOK_URL").ok().filter(|v| !v.trim().is_empty()),
+            sms_webhook_token: env::var("SMS_WEBHOOK_TOKEN").ok().filter(|v| !v.trim().is_empty()),
         })
     }
 }

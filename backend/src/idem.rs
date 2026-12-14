@@ -68,6 +68,18 @@ pub async fn claim<T>(conn: &mut PgConnection, user_id: Uuid, key: Option<&str>)
     }
 }
 
+/// The stored response of a finished request with this key, if any. For
+/// handlers that validate against current state before claiming, so a retry
+/// is answered before it fails that check.
+pub async fn stored(pool: &sqlx::PgPool, owner: Uuid, key: Option<&str>) -> AppResult<Option<serde_json::Value>> {
+    let Some(key) = key else { return Ok(None) };
+    Ok(sqlx::query_scalar::<_, Option<serde_json::Value>>("SELECT response FROM idempotency_keys WHERE key = $1")
+        .bind(format!("{owner}:{key}"))
+        .fetch_optional(pool)
+        .await?
+        .flatten())
+}
+
 /// Stores the response for a claimed key (same transaction).
 pub async fn store<T: Serialize>(conn: &mut PgConnection, user_id: Uuid, key: Option<&str>, response: &T) -> AppResult<()> {
     let Some(key) = key else { return Ok(()) };

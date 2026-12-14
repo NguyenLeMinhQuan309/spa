@@ -152,7 +152,8 @@ pub struct NewAppointment {
     pub ends_at: OffsetDateTime,
     pub source: Option<String>,
     pub note: Option<String>,
-    pub created_by: Uuid,
+    /// The staff user who booked it; `None` when the customer booked online.
+    pub created_by: Option<Uuid>,
 }
 
 pub async fn insert(conn: &mut PgConnection, a: &NewAppointment) -> AppResult<()> {
