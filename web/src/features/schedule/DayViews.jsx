@@ -7,6 +7,7 @@ import { useAuth } from '../../app/auth'
 import { APPT_COLORS, dayjs, fmtTime, inTz } from '../../utils/format'
 import { apiParams, daysBetween } from './filters'
 import { CLOSED, lanesOf } from './shared'
+import { Avatar } from '../../components/ui'
 
 const PX = 1.2 // px per minute: 72 px an hour
 const SNAP = 15
@@ -200,7 +201,8 @@ export function StaffView({ f, set, branchId, tz, staff }) {
             <div className="dv-corner" />
             {cols.map((c) => (
               <div key={c.id ?? 'none'} className={`dv-head${c.id ? '' : ' none'}`} title={c.name}>
-                {c.name}
+                {c.id && <Avatar name={c.name} size={22} />}
+                <span>{c.name}</span>
               </div>
             ))}
             <div className="dv-sticky-hours">

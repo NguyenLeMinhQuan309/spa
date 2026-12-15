@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { App, Button, Flex, Form, Input, InputNumber, Modal, Select, Switch, Table, Tag } from 'antd'
+import { Gift } from 'lucide-react'
+import { IconChip } from '../../components/ui'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -77,20 +79,32 @@ export default function PackagesPage() {
         scroll={{ x: 700 }}
         onRow={(p) => ({ onClick: () => manage && open(p), style: { cursor: manage ? 'pointer' : undefined, opacity: p.is_active ? 1 : 0.5 } })}
         columns={[
-          { title: 'Tên liệu trình', dataIndex: 'name' },
+          {
+            title: 'Liệu trình',
+            dataIndex: 'name',
+            render: (n, p) => (
+              <span className="ui-person">
+                <IconChip icon={Gift} tone="violet" size={36} />
+                <span className="ui-person-text">
+                  <b>{n}</b>
+                  <small>{p.items.reduce((a, i) => a + i.sessions, 0)} buổi</small>
+                </span>
+              </span>
+            ),
+          },
           {
             title: 'Gồm',
             render: (_, p) => (
               <Flex wrap gap={4}>
                 {p.items.map((i) => (
-                  <Tag key={i.service_id}>
+                  <span key={i.service_id} className="ui-pill violet no-dot">
                     {i.sessions} × {i.service_name}
-                  </Tag>
+                  </span>
                 ))}
               </Flex>
             ),
           },
-          { title: 'Giá bán', dataIndex: 'price', align: 'right', render: formatVND },
+          { title: 'Giá bán', dataIndex: 'price', align: 'right', render: (v) => <span className="ui-money">{formatVND(v)}</span> },
           { title: 'HH bán', align: 'right', render: (_, p) => (p.sell_comm_value ? fmtRate(p.sell_comm_type, p.sell_comm_value) : '') },
           { title: 'Hạn dùng', dataIndex: 'validity_days', render: (v) => (v ? `${v} ngày` : 'Không giới hạn') },
           {

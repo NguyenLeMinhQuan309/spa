@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { App, Button, Checkbox, Flex, Form, Input, Modal, Select, Switch, Table, Tag } from 'antd'
+import { App, Button, Checkbox, Flex, Form, Input, Modal, Select, Switch, Table } from 'antd'
+import { Package as PackageIcon } from 'lucide-react'
+import { IconChip } from '../../components/ui'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -92,23 +94,27 @@ export default function ProductsPage() {
         scroll={{ x: 900 }}
         onRow={(p) => ({ onClick: () => manage && open(p), style: { cursor: manage ? 'pointer' : undefined, opacity: p.is_active ? 1 : 0.5 } })}
         columns={[
-          { title: 'Mã', dataIndex: 'sku', width: 110 },
           {
-            title: 'Tên sản phẩm',
+            title: 'Sản phẩm',
             render: (_, p) => (
-              <>
-                {p.name} {!p.is_retail && <Tag>Nội bộ</Tag>}
-              </>
+              <span className="ui-person">
+                <IconChip icon={PackageIcon} tone={p.is_retail ? 'teal' : 'sky'} size={36} />
+                <span className="ui-person-text">
+                  <b>
+                    {p.name} {!p.is_retail && <span className="ui-pill neutral no-dot">Nội bộ</span>}
+                  </b>
+                  <small>{[p.sku, catName(p.category_id)].filter(Boolean).join(' · ') || 'Chưa có mã'}</small>
+                </span>
+              </span>
             ),
           },
-          { title: 'Danh mục', dataIndex: 'category_id', render: catName },
           { title: 'Giá vốn', dataIndex: 'cost_price', align: 'right', render: formatVND },
-          { title: 'Giá bán', dataIndex: 'sale_price', align: 'right', render: (v, p) => (p.is_retail ? formatVND(v) : '') },
+          { title: 'Giá bán', dataIndex: 'sale_price', align: 'right', render: (v, p) => (p.is_retail ? <span className="ui-money">{formatVND(v)}</span> : '') },
           {
             title: 'Tồn kho',
             dataIndex: 'stock',
             align: 'right',
-            render: (v, p) => <span style={{ color: v < 0 ? '#cf1322' : undefined }}>{fmtQty(v)} {p.unit ?? ''}</span>,
+            render: (v, p) => <span className={`ui-pill ${v <= 0 ? 'danger' : v < 5 ? 'warning' : 'success'}`}>{fmtQty(v)} {p.unit ?? ''}</span>,
           },
           {
             title: 'Hoa hồng',

@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom'
-import { Empty, Tag } from 'antd'
+import { Empty } from 'antd'
 import { InfiniteScroll, SwipeAction } from 'antd-mobile'
-import { PhoneOutlined } from '@ant-design/icons'
+import { Phone } from 'lucide-react'
+import { Avatar, Pill } from '../../components/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth'
-import { APPT_NEXT, APPT_STATUS, PAY_STATUS, dayjs, fmtTime, formatVND, inTz } from '../../utils/format'
+import { APPT_COLORS, APPT_NEXT, APPT_STATUS, PAY_STATUS, dayjs, fmtTime, formatVND, inTz } from '../../utils/format'
 import { apiParams } from './filters'
 import { CLOSED, useApptActions } from './shared'
 
@@ -75,7 +76,11 @@ function ApptCard({ a, tz }) {
       rightActions={actions}
       onAction={(act) => (act.key === 'pay' ? navigate(`/admin/pos?appointment=${a.id}`) : setStatus(a, act.key))}
     >
-      <div className={`sched-card${CLOSED.includes(a.status) && a.status !== 'done' ? ' faded' : ''}`} onClick={() => navigate(`/admin/appointments/${a.id}`)}>
+      <div
+        className={`sched-card${CLOSED.includes(a.status) && a.status !== 'done' ? ' faded' : ''}`}
+        style={{ '--st': (APPT_COLORS[a.status] ?? APPT_COLORS.booked)[1] }}
+        onClick={() => navigate(`/admin/appointments/${a.id}`)}
+      >
         <div className="sched-card-time">
           <b>{fmtTime(a.starts_at, tz)}</b>
           <span>{fmtTime(a.ends_at, tz)}</span>
@@ -85,21 +90,23 @@ function ApptCard({ a, tz }) {
             <b>{a.customer_name ?? 'Khách lẻ'}</b>
             {a.customer_phone && (
               <a href={`tel:${a.customer_phone}`} onClick={(e) => e.stopPropagation()} className="sched-phone">
-                <PhoneOutlined /> {a.customer_phone}
+                <Phone size={13} /> {a.customer_phone}
               </a>
             )}
           </div>
           {a.items.map((i) => (
             <div key={i.id} className="sched-card-item">
-              {i.service_name} <span>· {i.staff_name ?? 'Chưa xếp'}</span>
+              <Avatar name={i.staff_name ?? '?'} size={20} />
+              <span className="sched-svc">{i.service_name}</span>
+              <span className="sched-staff">{i.staff_name ?? 'Chưa xếp'}</span>
             </div>
           ))}
           <div className="sched-card-foot">
-            <span>
-              <Tag color={st.color}>{st.label}</Tag>
-              <Tag color={pay.color}>{pay.label}</Tag>
+            <span className="sched-pills">
+              <Pill color={st.color}>{st.label}</Pill>
+              <Pill color={pay.color}>{pay.label}</Pill>
             </span>
-            <b>{formatVND(a.total)}</b>
+            <b className="ui-money">{formatVND(a.total)}</b>
           </div>
         </div>
       </div>

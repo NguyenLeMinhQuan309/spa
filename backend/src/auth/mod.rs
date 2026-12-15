@@ -209,11 +209,13 @@ struct MeResp {
     permissions: Vec<String>,
     username: String,
     role_name: String,
+    shop_name: String,
 }
 
 async fn me(State(st): State<AppState>, user: CurrentUser) -> AppResult<Json<MeResp>> {
-    let (username, role_name): (String, String) = sqlx::query_as(
-        "SELECT u.username, r.name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = $1 AND u.tenant_id = $2",
+    let (username, role_name, shop_name): (String, String, String) = sqlx::query_as(
+        "SELECT u.username, r.name, t.name FROM users u JOIN roles r ON r.id = u.role_id JOIN tenants t ON t.id = u.tenant_id \
+         WHERE u.id = $1 AND u.tenant_id = $2",
     )
     .bind(user.user_id)
     .bind(user.tenant_id)
@@ -225,6 +227,7 @@ async fn me(State(st): State<AppState>, user: CurrentUser) -> AppResult<Json<MeR
         permissions: user.perms,
         username,
         role_name,
+        shop_name,
     }))
 }
 

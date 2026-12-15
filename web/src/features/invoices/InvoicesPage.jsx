@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { App, Button, DatePicker, Descriptions, Drawer, Flex, Form, Input, Modal, Select, Statistic, Table, Tag, Typography } from 'antd'
+import { App, Button, DatePicker, Descriptions, Drawer, Flex, Form, Input, Modal, Select, Table, Tag, Typography } from 'antd'
 import { DollarOutlined, PrinterOutlined, StopOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -10,6 +10,8 @@ import MoneyInput from '../../components/MoneyInput'
 import { printReceipt } from '../../components/printReceipt'
 import { INVOICE_STATUS, ITEM_TYPES, PAY_METHODS, dayjs, fmtDateTime, formatVND, payLabel, toApi } from '../../utils/format'
 import { uuid } from '../../utils/uuid'
+import { Banknote, CircleAlert, ReceiptText, TrendingUp } from 'lucide-react'
+import { Person, Pill, StatCard, Stagger, Toolbar } from '../../components/ui'
 
 export default function InvoicesPage() {
   const { branch, branchId, tz } = useCurrentBranch()
@@ -37,7 +39,7 @@ export default function InvoicesPage() {
 
   return (
     <>
-      <Flex wrap gap={8} align="center" style={{ marginBottom: 12 }}>
+      <Toolbar>
         <DatePicker.RangePicker value={range} onChange={(v) => v && setRange(v)} format="DD/MM/YYYY" allowClear={false} />
         <Select
           style={{ width: 170 }}
@@ -47,13 +49,13 @@ export default function InvoicesPage() {
           onChange={setStatus}
           options={Object.entries(INVOICE_STATUS).map(([value, s]) => ({ value, label: s.label }))}
         />
-      </Flex>
-      <Flex wrap gap={32} style={{ marginBottom: 12, background: '#fff', padding: '12px 16px', borderRadius: 8 }}>
-        <Statistic title="Số hóa đơn" value={live.length} />
-        <Statistic title="Doanh thu" value={revenue} formatter={formatVND} />
-        <Statistic title="Đã thu" value={collected} formatter={formatVND} />
-        <Statistic title="Còn nợ" value={revenue - collected} formatter={formatVND} />
-      </Flex>
+      </Toolbar>
+      <Stagger className="ui-stats cus-stats">
+        <StatCard icon={ReceiptText} tone="violet" label="Số hóa đơn" value={live.length} foot={data.length > live.length ? `${data.length - live.length} hóa đơn đã hủy` : 'Không có hóa đơn hủy'} />
+        <StatCard icon={TrendingUp} tone="rose" label="Doanh thu" value={formatVND(revenue)} />
+        <StatCard icon={Banknote} tone="green" label="Đã thu" value={formatVND(collected)} />
+        <StatCard icon={CircleAlert} tone="amber" label="Còn nợ" value={formatVND(revenue - collected)} />
+      </Stagger>
       <Table
         rowKey="id"
         size="middle"
@@ -63,12 +65,12 @@ export default function InvoicesPage() {
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         scroll={{ x: 760 }}
         columns={[
-          { title: 'Mã', dataIndex: 'code', width: 110 },
+          { title: 'Mã', dataIndex: 'code', width: 120, render: (c) => <span className="ui-code">{c}</span> },
           { title: 'Thời gian', dataIndex: 'created_at', width: 150, render: (v) => fmtDateTime(v, tz) },
-          { title: 'Khách hàng', render: (_, r) => r.customer_name ?? <Typography.Text type="secondary">Khách lẻ</Typography.Text> },
-          { title: 'Tổng tiền', dataIndex: 'total', align: 'right', render: formatVND },
+          { title: 'Khách hàng', render: (_, r) => <Person name={r.customer_name ?? 'Khách lẻ'} sub={r.customer_phone} size={30} /> },
+          { title: 'Tổng tiền', dataIndex: 'total', align: 'right', render: (v) => <span className="ui-money">{formatVND(v)}</span> },
           { title: 'Đã thu', dataIndex: 'paid', align: 'right', render: formatVND },
-          { title: 'Trạng thái', dataIndex: 'status', render: (s) => <Tag color={INVOICE_STATUS[s].color}>{INVOICE_STATUS[s].label}</Tag> },
+          { title: 'Trạng thái', dataIndex: 'status', render: (s) => <Pill color={INVOICE_STATUS[s].color}>{INVOICE_STATUS[s].label}</Pill> },
           { title: 'Thu ngân', dataIndex: 'created_by_name' },
         ]}
       />

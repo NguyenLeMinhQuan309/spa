@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Descriptions, Drawer, Flex, List, Tag } from 'antd'
+import { App, Button, Descriptions, Drawer, Flex, List } from 'antd'
+import { Avatar, Pill } from '../../components/ui'
 import { DollarOutlined, EditOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -53,8 +54,8 @@ export default function AppointmentDrawer({ appt, tz, onClose, onEdit }) {
       size={420}
       title={
         <Flex align="center" gap={8}>
-          Lịch hẹn <Tag color={st.color}>{st.label}</Tag>
-          <Tag color={pay.color}>{pay.label}</Tag>
+          Lịch hẹn <Pill color={st.color}>{st.label}</Pill>
+          <Pill color={pay.color}>{pay.label}</Pill>
         </Flex>
       }
       footer={
@@ -107,8 +108,9 @@ export default function AppointmentDrawer({ appt, tz, onClose, onEdit }) {
         dataSource={appt.items}
         locale={{ emptyText: 'Chưa chọn dịch vụ' }}
         renderItem={(it) => (
-          <List.Item extra={formatVND(it.price)}>
+          <List.Item extra={<b>{formatVND(it.price)}</b>}>
             <List.Item.Meta
+              avatar={<Avatar name={it.staff_name ?? '?'} size={34} />}
               title={it.service_name}
               description={
                 <>
@@ -120,7 +122,7 @@ export default function AppointmentDrawer({ appt, tz, onClose, onEdit }) {
             />
           </List.Item>
         )}
-        footer={appt.items.length > 0 && <Flex justify="space-between"><b>Tổng</b><b>{formatVND(appt.total)}</b></Flex>}
+        footer={appt.items.length > 0 && <Flex justify="space-between" align="center"><b>Tổng</b><b className="ui-grad-text">{formatVND(appt.total)}</b></Flex>}
       />
     </Drawer>
   )

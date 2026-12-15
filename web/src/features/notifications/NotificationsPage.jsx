@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Empty, Flex, Skeleton } from 'antd'
-import { BellOutlined, CalendarOutlined, ClockCircleOutlined, InboxOutlined } from '@ant-design/icons'
+import { App, Button, Flex, Skeleton } from 'antd'
+import { Bell, CalendarDays, Clock, PackageOpen } from 'lucide-react'
+import { EmptyState, IconChip } from '../../components/ui'
 import { InfiniteScroll } from 'antd-mobile'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -10,7 +11,7 @@ import { PushPrompt } from './PushSettings'
 import { dayjs, inTz } from '../../utils/format'
 
 const PAGE = 30
-const ICON = { appointment: <CalendarOutlined />, appointment_reminder: <ClockCircleOutlined />, shift_checkout: <ClockCircleOutlined />, low_stock: <InboxOutlined /> }
+const ICON = { appointment: [CalendarDays, 'rose'], appointment_reminder: [Clock, 'amber'], shift_checkout: [Clock, 'sky'], low_stock: [PackageOpen, 'teal'] }
 
 /** Thông báo (§10.7): today / earlier, unread dot, tap opens the related screen. */
 export default function NotificationsPage() {
@@ -62,13 +63,13 @@ export default function NotificationsPage() {
           Đánh dấu tất cả đã đọc
         </Button>
       </Flex>
-      {rows.length === 0 && <Empty image={<BellOutlined style={{ fontSize: 48, color: '#d9d9d9' }} />} description="Chưa có thông báo" />}
+      {rows.length === 0 && <EmptyState icon={Bell} title="Chưa có thông báo" text="Lịch hẹn mới, nhắc lịch và cảnh báo kho sẽ hiện ở đây." />}
       {groups.map((g) => (
         <section key={g.title}>
           <div className="sched-day">{g.title}</div>
           {g.items.map((n) => (
             <button type="button" key={n.id} className={`noti-item${n.read_at ? '' : ' unread'}`} onClick={() => open(n)}>
-              <span className="noti-icon">{ICON[n.kind] ?? <BellOutlined />}</span>
+              <IconChip icon={(ICON[n.kind] ?? [Bell])[0]} tone={(ICON[n.kind] ?? [Bell, 'violet'])[1]} size={40} />
               <span className="noti-text">
                 <b>{n.title}</b>
                 {n.body && <span>{n.body}</span>}

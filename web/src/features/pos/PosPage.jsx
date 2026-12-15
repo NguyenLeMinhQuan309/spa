@@ -12,6 +12,11 @@ import { printReceipt } from '../../components/printReceipt'
 import { ITEM_TYPES, PAY_METHODS, dayjs, fmtQty, fmtTime, formatVND } from '../../utils/format'
 import { lineTotal, sessionsInCart, toItems, totals, useCart } from './cart'
 import { uuid } from '../../utils/uuid'
+import { Gift, Package, Sparkles } from 'lucide-react'
+import { IconChip } from '../../components/ui'
+
+/** Icon tile tone per service category (by its place in the list). */
+const CHIP_TONES = ['rose', 'violet', 'teal', 'amber', 'sky', 'green']
 
 const TOPUP_PRESETS = [500_000, 1_000_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000]
 
@@ -195,7 +200,8 @@ export default function PosPage() {
               {shownServices.map((s) => (
                 <Button key={s.id} className="pos-service" onClick={() => cart.addService(s)}>
                   <div>
-                    <div>{s.name}</div>
+                    <IconChip icon={Sparkles} tone={CHIP_TONES[(categories.findIndex((c) => c.id === s.category_id) + 1) % CHIP_TONES.length]} size={34} />
+                    <div className="pos-name">{s.name}</div>
                     <div className="price">{formatVND(s.price)}</div>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {s.duration_min} phút
@@ -215,7 +221,8 @@ export default function PosPage() {
             {shownProducts.map((p) => (
               <Button key={p.id} className="pos-service" onClick={() => cart.addProduct(p)}>
                 <div>
-                  <div>{p.name}</div>
+                  <IconChip icon={Package} tone="teal" size={34} />
+                  <div className="pos-name">{p.name}</div>
                   <div className="price">{formatVND(p.sale_price)}</div>
                   <Typography.Text type={p.stock > 0 ? 'secondary' : 'danger'} style={{ fontSize: 12 }}>
                     Tồn: {fmtQty(p.stock)} {p.unit ?? ''}
@@ -235,7 +242,8 @@ export default function PosPage() {
               {shownPackages.map((p) => (
                 <Button key={p.id} className="pos-service" onClick={() => cart.addPackage(p)} disabled={!customerId}>
                   <div>
-                    <div>{p.name}</div>
+                    <IconChip icon={Gift} tone="violet" size={34} />
+                    <div className="pos-name">{p.name}</div>
                     <div className="price">{formatVND(p.price)}</div>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {p.items.map((i) => `${i.sessions} ${i.service_name}`).join(', ')}

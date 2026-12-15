@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Card, Checkbox, DatePicker, Empty, Form, Input, Result, Segmented, Skeleton, Tag } from 'antd'
-import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import { Clock3, MapPin } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { errorMessage } from '../../api/client'
 import { dayjs, formatVND, inTz } from '../../utils/format'
@@ -159,9 +160,16 @@ export default function BookPage() {
               style={{ marginBottom: 12 }}
             />
           )}
-          <div className="bk-branch">
-            <EnvironmentOutlined /> {branch.name}
-            {branch.address ? ` · ${branch.address}` : ''} · mở cửa {branch.open_time}–{branch.close_time}
+          <div className="bk-hero">
+            <div className="bk-hero-title">Chào mừng bạn 👋</div>
+            <div className="bk-hero-text">Chọn dịch vụ, giờ phù hợp và giữ chỗ chỉ trong một phút.</div>
+            <div className="bk-branch">
+              <MapPin size={14} /> {branch.name}
+              {branch.address ? ` · ${branch.address}` : ''}
+            </div>
+            <div className="bk-branch">
+              <Clock3 size={14} /> Mở cửa {branch.open_time}–{branch.close_time}
+            </div>
           </div>
           {groups.length === 0 && <Empty description="Cửa hàng chưa có dịch vụ đặt online" />}
           {groups.map((g) => (
@@ -175,7 +183,7 @@ export default function BookPage() {
                     <div className="bk-svc-main">
                       <div className="bk-svc-name">{s.name}</div>
                       <div className="bk-muted">
-                        <ClockCircleOutlined /> {s.duration_min} phút
+                        <Clock3 size={12} /> {s.duration_min} phút
                       </div>
                     </div>
                     <div className="bk-price">{formatVND(s.price)}</div>
@@ -278,7 +286,7 @@ export default function BookPage() {
               {inTz(slot, tz).format('HH:mm')} · {WEEKDAY[inTz(slot, tz).day()]} {inTz(slot, tz).format('DD/MM/YYYY')}
             </div>
             <div className="bk-muted">
-              <EnvironmentOutlined /> {branch.name}
+              <MapPin size={14} /> {branch.name}
               {branch.address ? `, ${branch.address}` : ''}
             </div>
             <ul>

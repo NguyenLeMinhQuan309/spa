@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { App, Button, Checkbox, DatePicker, Flex, Form, Input, InputNumber, Modal, Select, Statistic, Table, Tabs, Tag, Typography } from 'antd'
+import { App, Button, Checkbox, DatePicker, Flex, Form, Input, InputNumber, Modal, Select, Table, Tabs, Typography } from 'antd'
+import { Boxes, Coins, Package, TriangleAlert } from 'lucide-react'
+import { IconChip, StatCard, Stagger, Toolbar } from '../../components/ui'
 import { DeleteOutlined, ImportOutlined, PlusOutlined, AuditOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -42,13 +44,14 @@ export default function InventoryPage() {
       </Flex>
       {tab === 'levels' ? (
         <>
-          <Flex wrap gap={32} align="center" style={{ marginBottom: 12, background: '#fff', padding: '12px 16px', borderRadius: 8 }}>
-            <Statistic title="Số mặt hàng" value={levels.length} />
-            <Statistic title="Giá trị tồn (giá vốn)" value={value} formatter={formatVND} />
-            <Statistic title="Hết hàng / âm" value={levels.filter((l) => l.qty <= 0).length} styles={{ content: { color: '#cf1322' } }} />
-            <div style={{ flex: 1 }} />
-            <Input prefix={<SearchOutlined />} placeholder="Tìm sản phẩm" value={q} onChange={(e) => setQ(e.target.value)} allowClear style={{ maxWidth: 240 }} />
-          </Flex>
+          <Stagger className="ui-stats three">
+            <StatCard icon={Boxes} tone="sky" label="Số mặt hàng" value={levels.length} />
+            <StatCard icon={Coins} tone="violet" label="Giá trị tồn (giá vốn)" value={formatVND(value)} />
+            <StatCard icon={TriangleAlert} tone="amber" label="Hết hàng / âm" value={levels.filter((l) => l.qty <= 0).length} foot="Cần nhập thêm" />
+          </Stagger>
+          <Toolbar>
+            <Input prefix={<SearchOutlined />} placeholder="Tìm sản phẩm" value={q} onChange={(e) => setQ(e.target.value)} allowClear style={{ maxWidth: 300 }} />
+          </Toolbar>
           <Table
             rowKey="product_id"
             loading={isFetching}
@@ -56,17 +59,29 @@ export default function InventoryPage() {
             pagination={{ pageSize: 50, hideOnSinglePage: true }}
             scroll={{ x: 700 }}
             columns={[
-              { title: 'Mã', dataIndex: 'sku', width: 110 },
-              { title: 'Sản phẩm', render: (_, l) => <>{l.name} {!l.is_retail && <Tag>Nội bộ</Tag>}</> },
+              {
+                title: 'Sản phẩm',
+                render: (_, l) => (
+                  <span className="ui-person">
+                    <IconChip icon={Package} tone={l.is_retail ? 'teal' : 'sky'} size={34} />
+                    <span className="ui-person-text">
+                      <b>
+                        {l.name} {!l.is_retail && <span className="ui-pill neutral no-dot">Nội bộ</span>}
+                      </b>
+                      {l.sku && <small>{l.sku}</small>}
+                    </span>
+                  </span>
+                ),
+              },
               {
                 title: 'Tồn',
                 dataIndex: 'qty',
                 align: 'right',
                 sorter: (a, b) => a.qty - b.qty,
-                render: (v, l) => <b style={{ color: v <= 0 ? '#cf1322' : undefined }}>{fmtQty(v)} {l.unit ?? ''}</b>,
+                render: (v, l) => <span className={`ui-pill ${v <= 0 ? 'danger' : v < 5 ? 'warning' : 'success'}`}>{fmtQty(v)} {l.unit ?? ''}</span>,
               },
               { title: 'Giá vốn', dataIndex: 'cost_price', align: 'right', render: formatVND },
-              { title: 'Giá trị', dataIndex: 'value', align: 'right', render: formatVND, sorter: (a, b) => a.value - b.value },
+              { title: 'Giá trị', dataIndex: 'value', align: 'right', render: (v) => <span className="ui-money">{formatVND(v)}</span>, sorter: (a, b) => a.value - b.value },
             ]}
           />
         </>

@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Empty, Skeleton, Tag } from 'antd'
+import { Button, Card, Skeleton } from 'antd'
+import { CalendarClock, CalendarX2, HandCoins } from 'lucide-react'
+import { EmptyState, Pill, Stagger, StatCard } from '../../components/ui'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useCurrentBranch, useMyOverview } from '../../api/hooks'
@@ -32,9 +34,10 @@ export default function MySummary() {
   if (isLoading) return <Skeleton active />
   if (!o?.staff)
     return (
-      <Empty description="Tài khoản này chưa gắn với hồ sơ nhân viên">
-        <Button onClick={() => navigate('/admin/schedule')}>Xem lịch dịch vụ</Button>
-      </Empty>
+      <EmptyState
+        title="Tài khoản này chưa gắn với hồ sơ nhân viên"
+        action={<Button onClick={() => navigate('/admin/schedule')}>Xem lịch dịch vụ</Button>}
+      />
     )
 
   // Only the services this staff member performs.
@@ -45,23 +48,24 @@ export default function MySummary() {
 
   return (
     <div className="dash">
-      <div className="dash-tiles">
-        <div className="dash-tile">
-          <div className="dash-tile-label">Dịch vụ hôm nay</div>
-          <div className="dash-tile-value">{mine.length}</div>
-          <div className="dash-delta">Còn {left.length} chưa làm</div>
-        </div>
-        <div className="dash-tile" onClick={() => navigate('/admin/commissions')} style={{ cursor: 'pointer' }}>
-          <div className="dash-tile-label">Hoa hồng tháng này</div>
-          <div className="dash-tile-value">{formatVND(comm?.total ?? 0)}</div>
-          <div className="dash-delta">
-            Làm {formatVND(comm?.perform ?? 0)} · Tư vấn {formatVND(comm?.sell ?? 0)}
-          </div>
-        </div>
-      </div>
+      <Stagger className="ui-stats dash-stats">
+        <StatCard icon={CalendarClock} tone="violet" label="Dịch vụ hôm nay" value={mine.length} foot={<span className="ui-muted">Còn {left.length} chưa làm</span>} />
+        <StatCard
+          icon={HandCoins}
+          tone="green"
+          label="Hoa hồng tháng này"
+          value={formatVND(comm?.total ?? 0)}
+          onClick={() => navigate('/admin/commissions')}
+          foot={
+            <span className="ui-muted">
+              Làm {formatVND(comm?.perform ?? 0)} · Tư vấn {formatVND(comm?.sell ?? 0)}
+            </span>
+          }
+        />
+      </Stagger>
       <Card size="small" className="dash-card" title={`Lịch của ${o.staff.full_name} hôm nay`}>
         {mine.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Hôm nay chưa có lịch" />
+          <EmptyState icon={CalendarX2} title="Hôm nay chưa có lịch" />
         ) : (
           <ul className="dash-rank plain">
             {mine.map(({ a, i }) => (
@@ -70,9 +74,7 @@ export default function MySummary() {
                 <span className="name">
                   {a.customer_name ?? 'Khách lẻ'} · {i.service_name}
                 </span>
-                <Tag color={APPT_STATUS[a.status].color} style={{ marginInlineEnd: 0 }}>
-                  {APPT_STATUS[a.status].label}
-                </Tag>
+                <Pill color={APPT_STATUS[a.status].color}>{APPT_STATUS[a.status].label}</Pill>
               </li>
             ))}
           </ul>

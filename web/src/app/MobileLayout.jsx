@@ -3,7 +3,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import PageBoundary from '../components/PageBoundary'
 import { NavBar, Popup, SafeArea, TabBar } from 'antd-mobile'
 import { Select } from 'antd'
-import { AppstoreOutlined, BellOutlined, CalendarOutlined, DashboardOutlined, FileAddOutlined, PlusOutlined, ScheduleOutlined } from '@ant-design/icons'
+import { Bell, CalendarDays, CalendarPlus, LayoutDashboard, LayoutGrid, Plus, ReceiptText } from 'lucide-react'
+import { IconChip, PageMotion } from '../components/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBranches, useCurrentBranch, useUnreadCount } from '../api/hooks'
 import { useAuth } from './auth'
@@ -11,11 +12,11 @@ import { routeInfo } from './titles'
 
 /** Bottom tabs (§10.1); `plus` opens the "add" sheet instead of navigating. */
 const TABS = [
-  { key: '/admin/dashboard', title: 'Tổng quan', icon: <DashboardOutlined /> },
-  { key: '/admin/schedule', title: 'Lịch dịch vụ', icon: <CalendarOutlined /> },
-  { key: 'plus', title: '', icon: <span className="m-plus" aria-label="Thêm"><PlusOutlined /></span> },
-  { key: '/admin/notifications', title: 'Thông báo', icon: <BellOutlined /> },
-  { key: '/admin/more', title: 'Nhiều hơn', icon: <AppstoreOutlined /> },
+  { key: '/admin/dashboard', title: 'Tổng quan', icon: LayoutDashboard },
+  { key: '/admin/schedule', title: 'Lịch dịch vụ', icon: CalendarDays },
+  { key: 'plus', title: '', icon: null },
+  { key: '/admin/notifications', title: 'Thông báo', icon: Bell },
+  { key: '/admin/more', title: 'Nhiều hơn', icon: LayoutGrid },
 ]
 
 
@@ -66,13 +67,31 @@ export default function MobileLayout() {
           {title}
         </NavBar>
       </div>
-      <main className="m-main">{branchId ? <PageBoundary><Outlet /></PageBoundary> : null}</main>
+      <main className="m-main">
+        {branchId ? (
+          <PageBoundary>
+            <PageMotion key={pathname}>
+              <Outlet />
+            </PageMotion>
+          </PageBoundary>
+        ) : null}
+      </main>
       <div className="m-tabbar">
         <TabBar activeKey={active} onChange={(key) => (key === 'plus' ? setSheet(true) : navigate(key))}>
           {TABS.map((t) => (
             <TabBar.Item
               key={t.key}
-              icon={t.icon}
+              icon={
+                t.icon ? (
+                  <span className="m-tab-ico">
+                    <t.icon size={22} strokeWidth={1.9} />
+                  </span>
+                ) : (
+                  <span className="m-plus" aria-label="Thêm">
+                    <Plus size={26} strokeWidth={2.4} />
+                  </span>
+                )
+              }
               title={t.title}
               badge={t.key === '/admin/notifications' && unread?.unread > 0 ? (unread.unread > 99 ? '99+' : unread.unread) : undefined}
             />
@@ -81,12 +100,12 @@ export default function MobileLayout() {
         <SafeArea position="bottom" />
       </div>
 
-      <Popup visible={sheet} onMaskClick={() => setSheet(false)} onClose={() => setSheet(false)} bodyStyle={{ borderRadius: '16px 16px 0 0' }}>
+      <Popup visible={sheet} onMaskClick={() => setSheet(false)} onClose={() => setSheet(false)} bodyStyle={{ borderRadius: '24px 24px 0 0' }}>
         <div className="m-sheet">
           <div className="m-sheet-title">Thêm mới</div>
           {can('appointment.create') && (
             <button type="button" className="m-sheet-btn" onClick={() => go('/admin/appointments/new')}>
-              <ScheduleOutlined /> Thêm lịch hẹn
+              <IconChip icon={CalendarPlus} tone="rose" /> Thêm lịch hẹn
             </button>
           )}
           {can('invoice.create') && (
@@ -95,7 +114,7 @@ export default function MobileLayout() {
               className="m-sheet-btn"
               onClick={() => go('/admin/pos')}
             >
-              <FileAddOutlined /> Thêm hóa đơn
+              <IconChip icon={ReceiptText} tone="violet" /> Thêm hóa đơn
             </button>
           )}
           <SafeArea position="bottom" />

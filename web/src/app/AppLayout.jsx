@@ -2,31 +2,34 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import PageBoundary from '../components/PageBoundary'
 import { App, Avatar, Badge, Button, Dropdown, Grid, Layout, Menu, Select } from 'antd'
+import { DownOutlined } from '@ant-design/icons'
 import {
-  AccountBookOutlined,
-  AppstoreOutlined,
-  BarChartOutlined,
-  BellOutlined,
-  DashboardOutlined,
-  DollarOutlined,
-  GlobalOutlined,
-  PercentageOutlined,
-  DatabaseOutlined,
-  GiftOutlined,
-  ShopOutlined,
-  CalendarOutlined,
-  DownOutlined,
-  FileTextOutlined,
-  HomeOutlined,
-  LogoutOutlined,
-  IdcardOutlined,
-  KeyOutlined,
-  SafetyOutlined,
-  ScheduleOutlined,
-  ShoppingCartOutlined,
-  TeamOutlined,
-  UserOutlined,
-} from '@ant-design/icons'
+  Bell,
+  BedDouble,
+  BookOpenText,
+  CalendarClock,
+  CalendarDays,
+  ChartColumn,
+  Contact,
+  Gift,
+  Globe,
+  IdCard,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Percent,
+  ReceiptText,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Users,
+  Wallet,
+  Warehouse,
+} from 'lucide-react'
+import dayjs from 'dayjs'
+import { PageMotion } from '../components/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useBranches, useCurrentBranch, useMyStaff, useUnreadCount } from '../api/hooks'
 import { useIsMobile } from '../utils/useIsMobile'
@@ -44,41 +47,41 @@ const MENU = [
   {
     group: 'Vận hành',
     items: [
-      { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan', perm: 'report.view' },
-      { key: 'calendar', icon: <CalendarOutlined />, label: 'Lịch hẹn', perm: 'appointment.view' },
-      { key: 'pos', icon: <ShoppingCartOutlined />, label: 'Thu ngân', perm: 'invoice.create' },
-      { key: 'invoices', icon: <FileTextOutlined />, label: 'Hóa đơn', perm: 'invoice.view' },
-      { key: 'customers', icon: <UserOutlined />, label: 'Khách hàng', perm: 'customer.view' },
-      { key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', perm: null },
+      { key: 'dashboard', icon: <LayoutDashboard size={18} strokeWidth={1.9} />, label: 'Tổng quan', perm: 'report.view' },
+      { key: 'calendar', icon: <CalendarDays size={18} strokeWidth={1.9} />, label: 'Lịch hẹn', perm: 'appointment.view' },
+      { key: 'pos', icon: <ShoppingBag size={18} strokeWidth={1.9} />, label: 'Thu ngân', perm: 'invoice.create' },
+      { key: 'invoices', icon: <ReceiptText size={18} strokeWidth={1.9} />, label: 'Hóa đơn', perm: 'invoice.view' },
+      { key: 'customers', icon: <Users size={18} strokeWidth={1.9} />, label: 'Khách hàng', perm: 'customer.view' },
+      { key: 'notifications', icon: <Bell size={18} strokeWidth={1.9} />, label: 'Thông báo', perm: null },
     ],
   },
   {
     group: 'Danh mục',
     items: [
-      { key: 'services', icon: <AppstoreOutlined />, label: 'Dịch vụ', perm: 'service.view' },
-      { key: 'packages', icon: <GiftOutlined />, label: 'Liệu trình', perm: 'service.view' },
-      { key: 'products', icon: <ShopOutlined />, label: 'Sản phẩm', perm: 'service.view' },
-      { key: 'inventory', icon: <DatabaseOutlined />, label: 'Kho', perm: 'inventory.view' },
-      { key: 'rooms', icon: <HomeOutlined />, label: 'Phòng / giường', perm: 'branch.manage' },
-      { key: 'online-booking', icon: <GlobalOutlined />, label: 'Đặt lịch online', perm: 'branch.manage' },
+      { key: 'services', icon: <Sparkles size={18} strokeWidth={1.9} />, label: 'Dịch vụ', perm: 'service.view' },
+      { key: 'packages', icon: <Gift size={18} strokeWidth={1.9} />, label: 'Liệu trình', perm: 'service.view' },
+      { key: 'products', icon: <Package size={18} strokeWidth={1.9} />, label: 'Sản phẩm', perm: 'service.view' },
+      { key: 'inventory', icon: <Warehouse size={18} strokeWidth={1.9} />, label: 'Kho', perm: 'inventory.view' },
+      { key: 'rooms', icon: <BedDouble size={18} strokeWidth={1.9} />, label: 'Phòng / giường', perm: 'branch.manage' },
+      { key: 'online-booking', icon: <Globe size={18} strokeWidth={1.9} />, label: 'Đặt lịch online', perm: 'branch.manage' },
     ],
   },
   {
     group: 'Nhân sự',
     items: [
-      { key: 'staff', icon: <TeamOutlined />, label: 'Nhân viên', perm: 'staff.view' },
-      { key: 'shifts', icon: <ScheduleOutlined />, label: 'Ca làm', perm: null },
-      { key: 'commissions', icon: <PercentageOutlined />, label: 'Hoa hồng', perm: null },
-      { key: 'payroll', icon: <DollarOutlined />, label: 'Bảng lương', perm: 'payroll.view' },
-      { key: 'accounts', icon: <IdcardOutlined />, label: 'Tài khoản', perm: 'staff.manage' },
-      { key: 'roles', icon: <SafetyOutlined />, label: 'Vai trò', perm: 'staff.manage' },
+      { key: 'staff', icon: <Contact size={18} strokeWidth={1.9} />, label: 'Nhân viên', perm: 'staff.view' },
+      { key: 'shifts', icon: <CalendarClock size={18} strokeWidth={1.9} />, label: 'Ca làm', perm: null },
+      { key: 'commissions', icon: <Percent size={18} strokeWidth={1.9} />, label: 'Hoa hồng', perm: null },
+      { key: 'payroll', icon: <Wallet size={18} strokeWidth={1.9} />, label: 'Bảng lương', perm: 'payroll.view' },
+      { key: 'accounts', icon: <IdCard size={18} strokeWidth={1.9} />, label: 'Tài khoản', perm: 'staff.manage' },
+      { key: 'roles', icon: <ShieldCheck size={18} strokeWidth={1.9} />, label: 'Vai trò', perm: 'staff.manage' },
     ],
   },
   {
     group: 'Tài chính',
     items: [
-      { key: 'cashbook', icon: <AccountBookOutlined />, label: 'Sổ quỹ', perm: 'cashbook.view' },
-      { key: 'reports', icon: <BarChartOutlined />, label: 'Báo cáo', perm: 'report.view' },
+      { key: 'cashbook', icon: <BookOpenText size={18} strokeWidth={1.9} />, label: 'Sổ quỹ', perm: 'cashbook.view' },
+      { key: 'reports', icon: <ChartColumn size={18} strokeWidth={1.9} />, label: 'Báo cáo', perm: 'report.view' },
     ],
   },
 ]
@@ -144,6 +147,7 @@ function DesktopLayout() {
   const qc = useQueryClient()
   const { data: unread } = useUnreadCount()
   const who = useWho()
+  const shopName = useAuth((s) => s.me?.shop_name) || 'Spa'
 
   // Remember the first branch if none was chosen yet.
   useEffect(() => {
@@ -186,7 +190,7 @@ function DesktopLayout() {
           <Logo />
           {!collapsed && (
             <div className="d-brand-text">
-              <b>Spa</b>
+              <b>{shopName}</b>
               <span>{branch?.name ?? 'Quản lý spa'}</span>
             </div>
           )}
@@ -204,13 +208,16 @@ function DesktopLayout() {
       </Layout.Sider>
       <Layout>
         <Layout.Header className="d-header">
-          <h1 className="d-title">{title}</h1>
+          <div className="d-title-wrap">
+            <h1 className="d-title">{title}</h1>
+            <span className="d-date">{dayjs().format('dddd, DD/MM/YYYY')}</span>
+          </div>
           <div style={{ flex: 1 }} />
           {branches.length > 1 && (
             <Select
               className="d-branch"
               variant="filled"
-              prefix={<HomeOutlined />}
+              prefix={<Store size={15} />}
               value={branchId}
               onChange={(id) => {
                 setBranchId(id)
@@ -220,15 +227,17 @@ function DesktopLayout() {
             />
           )}
           <Badge count={unread?.unread ?? 0} size="small" offset={[-6, 6]}>
-            <Button type="text" shape="circle" size="large" icon={<BellOutlined />} aria-label="Thông báo" onClick={() => navigate('/admin/notifications')} />
+            <button type="button" className="d-iconbtn" aria-label="Thông báo" onClick={() => navigate('/admin/notifications')}>
+              <Bell size={18} strokeWidth={1.9} />
+            </button>
           </Badge>
           <Dropdown
             trigger={['click']}
             menu={{
               items: [
-                { key: 'pw', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => setPwOpen(true) },
+                { key: 'pw', icon: <KeyRound size={15} />, label: 'Đổi mật khẩu', onClick: () => setPwOpen(true) },
                 { type: 'divider' },
-                { key: 'out', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: onLogout },
+                { key: 'out', icon: <LogOut size={15} />, label: 'Đăng xuất', danger: true, onClick: onLogout },
               ],
             }}
           >
@@ -246,7 +255,15 @@ function DesktopLayout() {
             </button>
           </Dropdown>
         </Layout.Header>
-        <Layout.Content className="d-content">{branchId ? <PageBoundary><Outlet /></PageBoundary> : null}</Layout.Content>
+        <Layout.Content className="d-content">
+          {branchId ? (
+            <PageBoundary>
+              <PageMotion key={pathname}>
+                <Outlet />
+              </PageMotion>
+            </PageBoundary>
+          ) : null}
+        </Layout.Content>
       </Layout>
       <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
     </Layout>

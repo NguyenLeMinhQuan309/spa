@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Card, Flex, Typography } from 'antd'
 import { List } from 'antd-mobile'
-import { KeyOutlined, LoginOutlined, LogoutOutlined } from '@ant-design/icons'
+import { KeyRound, LogOut } from 'lucide-react'
+import { Avatar, IconChip } from '../../components/ui'
+import { LoginOutlined, LogoutOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, errorMessage } from '../../api/client'
-import { useCurrentBranch, useMyOverview } from '../../api/hooks'
+import { useCurrentBranch, useMyOverview, useMyStaff } from '../../api/hooks'
 import { useAuth } from '../../app/auth'
 import { visibleMenu } from '../../app/moreMenu'
 import { logout } from '../../app/pwa'
@@ -28,13 +30,14 @@ export default function MorePage() {
 
   return (
     <div className="more">
+      <Profile />
       <ShiftCard />
       {menu.some((m) => !m.children) && (
         <List mode="card" header="Bán hàng & khác">
           {menu
             .filter((m) => !m.children)
             .map((m) => (
-              <List.Item key={m.key} onClick={() => navigate(m.path)}>
+              <List.Item key={m.key} onClick={() => navigate(m.path)} prefix={m.icon && <IconChip icon={m.icon} tone={m.tone} size={32} />}>
                 {m.label}
               </List.Item>
             ))}
@@ -45,7 +48,7 @@ export default function MorePage() {
         .map((m) => (
           <List key={m.key} header={m.label} mode="card">
             {m.children.map((c) => (
-              <List.Item key={c.path} onClick={() => navigate(c.path)}>
+              <List.Item key={c.path} onClick={() => navigate(c.path)} prefix={c.icon && <IconChip icon={c.icon} tone={c.tone} size={32} />}>
                 {c.label}
               </List.Item>
             ))}
@@ -53,10 +56,10 @@ export default function MorePage() {
         ))}
       <PushSettings />
       <List mode="card">
-        <List.Item onClick={() => setPwOpen(true)} prefix={<KeyOutlined />}>
+        <List.Item onClick={() => setPwOpen(true)} prefix={<IconChip icon={KeyRound} tone="sky" size={32} />}>
           Đổi mật khẩu
         </List.Item>
-        <List.Item onClick={onLogout} arrowIcon={false} prefix={<LogoutOutlined style={{ color: '#cf1322' }} />}>
+        <List.Item onClick={onLogout} arrowIcon={false} prefix={<IconChip icon={LogOut} tone="rose" size={32} />}>
           <span style={{ color: '#cf1322' }}>Đăng xuất</span>
         </List.Item>
       </List>
@@ -106,5 +109,24 @@ function ShiftCard() {
         </Button>
       </Flex>
     </Card>
+  )
+}
+
+/** Who is signed in, at the top of the tab. */
+function Profile() {
+  const me = useAuth((st) => st.me)
+  const { data: staff } = useMyStaff()
+  const name = staff?.full_name ?? me?.username ?? 'Tài khoản'
+  return (
+    <div className="more-profile">
+      <Avatar name={name} size={52} />
+      <div>
+        <b>{name}</b>
+        <span>
+          {me?.role_name}
+          {me?.shop_name ? ` · ${me.shop_name}` : ''}
+        </span>
+      </div>
+    </div>
   )
 }

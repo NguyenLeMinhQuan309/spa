@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { App, Button, DatePicker, Empty, Flex, Form, Input, Modal, Popconfirm, Select, Space, Spin, Tag, TimePicker, Typography } from 'antd'
+import { Person } from '../../components/ui'
 import { CopyOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -160,7 +161,7 @@ export default function ShiftsPage() {
             const mine = shifts.filter((s) => s.staff_id === r.id)
             return [
               <div key={`${r.id}-n`} className="sg-name">
-                <b>{r.name}</b>
+                <Person name={r.name} size={30} />
                 <WeekTotal shifts={mine} compact />
               </div>,
               ...days.map((d) => (

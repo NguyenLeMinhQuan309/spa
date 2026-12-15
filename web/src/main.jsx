@@ -12,6 +12,7 @@ import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
 import './utils/format' // dayjs plugins + Vietnamese locale
 import './index.css'
+import './ui.css'
 import App from './app/App'
 import { registerPwa } from './app/pwa'
 import { theme } from './app/theme'

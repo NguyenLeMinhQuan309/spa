@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { App, Button, Flex, Form, Input, Modal, Switch, Table } from 'antd'
+import { BedDouble } from 'lucide-react'
+import { IconChip } from '../../components/ui'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -49,7 +51,7 @@ export default function RoomsPage() {
         pagination={false}
         onRow={(r) => ({ onClick: () => { setEditing(r); form.setFieldsValue(r) }, style: { cursor: 'pointer', opacity: r.is_active ? 1 : 0.5 } })}
         columns={[
-          { title: 'Tên', dataIndex: 'name' },
+          { title: 'Phòng / giường', dataIndex: 'name', render: (n) => <span className="ui-person"><IconChip icon={BedDouble} tone="sky" size={36} /><b>{n}</b></span> },
           {
             title: 'Đang dùng',
             dataIndex: 'is_active',

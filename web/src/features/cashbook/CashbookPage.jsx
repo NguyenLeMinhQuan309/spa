@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { App, Button, DatePicker, Flex, Form, Input, Modal, Radio, Select, Statistic, Table, Tag } from 'antd'
+import { App, Button, DatePicker, Flex, Form, Input, Modal, Radio, Select, Table } from 'antd'
+import { ArrowDownToLine, ArrowUpFromLine, Landmark, Wallet } from 'lucide-react'
+import { StatCard, Stagger } from '../../components/ui'
 import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -71,19 +73,20 @@ export default function CashbookPage() {
           </>
         )}
       </Flex>
-      <Flex wrap gap={32} style={{ marginBottom: 12, background: '#fff', padding: '12px 16px', borderRadius: 8 }}>
-        <Statistic title="Tồn đầu kỳ" value={data?.opening ?? 0} formatter={formatVND} />
-        <Statistic title="Tổng thu" value={data?.total_in ?? 0} formatter={formatVND} styles={{ content: { color: '#389e0d' } }} />
-        <Statistic title="Tổng chi" value={data?.total_out ?? 0} formatter={formatVND} styles={{ content: { color: '#cf1322' } }} />
-        <Statistic title="Tồn cuối kỳ" value={data?.closing ?? 0} formatter={formatVND} />
-      </Flex>
+      <Stagger className="ui-stats cus-stats">
+        <StatCard icon={Landmark} tone="sky" label="Tồn đầu kỳ" value={formatVND(data?.opening ?? 0)} />
+        <StatCard icon={ArrowDownToLine} tone="green" label="Tổng thu" value={<span className="ui-money pos">{formatVND(data?.total_in ?? 0)}</span>} />
+        <StatCard icon={ArrowUpFromLine} tone="rose" label="Tổng chi" value={<span className="ui-money neg">{formatVND(data?.total_out ?? 0)}</span>} />
+        <StatCard icon={Wallet} tone="violet" label="Tồn cuối kỳ" value={formatVND(data?.closing ?? 0)} />
+      </Stagger>
       {!method && data?.by_method?.length > 1 && (
         <Flex wrap gap={8} style={{ marginBottom: 12 }}>
           {data.by_method.map((m) => (
-            <Tag key={m.method} style={{ padding: '4px 8px', cursor: 'pointer' }} onClick={() => setMethod(m.method)}>
-              <b>{payLabel(m.method)}</b>: <span style={{ color: '#389e0d' }}>+{formatVND(m.total_in)}</span>
-              {m.total_out > 0 && <span style={{ color: '#cf1322' }}> −{formatVND(m.total_out)}</span>}
-            </Tag>
+            <button type="button" key={m.method} className="cb-method" onClick={() => setMethod(m.method)}>
+              <b>{payLabel(m.method)}</b>
+              <span className="ui-money pos">+{formatVND(m.total_in)}</span>
+              {m.total_out > 0 && <span className="ui-money neg">−{formatVND(m.total_out)}</span>}
+            </button>
           ))}
         </Flex>
       )}
@@ -96,7 +99,7 @@ export default function CashbookPage() {
         scroll={{ x: 760 }}
         columns={[
           { title: 'Thời gian', dataIndex: 'created_at', width: 150, render: (v) => fmtDateTime(v, tz) },
-          { title: 'Loại', dataIndex: 'kind', width: 80, render: (k) => (k === 'in' ? <Tag color="green">Thu</Tag> : <Tag color="red">Chi</Tag>) },
+          { title: 'Loại', dataIndex: 'kind', width: 80, render: (k) => (k === 'in' ? <span className="ui-pill success">Thu</span> : <span className="ui-pill danger">Chi</span>) },
           { title: 'Hình thức', dataIndex: 'method', width: 120, render: (m) => payLabel(m ?? 'cash') },
           { title: 'Khoản mục', dataIndex: 'category', render: cashCategory },
           { title: 'Diễn giải', dataIndex: 'note' },
@@ -104,7 +107,7 @@ export default function CashbookPage() {
             title: 'Số tiền',
             dataIndex: 'amount',
             align: 'right',
-            render: (v, e) => <b style={{ color: e.kind === 'in' ? '#389e0d' : '#cf1322' }}>{e.kind === 'in' ? '+' : '−'}{formatVND(v)}</b>,
+            render: (v, e) => <span className={`ui-money ${e.kind === 'in' ? 'pos' : 'neg'}`}>{e.kind === 'in' ? '+' : '−'}{formatVND(v)}</span>,
           },
           { title: 'Người lập', dataIndex: 'created_by_name' },
         ]}

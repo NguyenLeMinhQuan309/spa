@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { Card, Col, DatePicker, Drawer, Empty, Flex, Row, Segmented, Statistic, Table, Tabs, Tag, Typography } from 'antd'
+import { Card, DatePicker, Drawer, Segmented, Table, Tabs, Tag, Typography } from 'antd'
+import { Banknote, Clock, Coins, Sparkles, TrendingUp, Wallet } from 'lucide-react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { BarList, EmptyState, Person, StatCard, Stagger, Toolbar } from '../../components/ui'
+import { ChartTip } from '../../components/charts'
+import { ACCENT, AXIS, compact, GRID } from '../../utils/chart'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useCurrentBranch } from '../../api/hooks'
@@ -47,7 +52,7 @@ export default function ReportsPage() {
 
   return (
     <>
-      <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+      <Toolbar>
         <Segmented
           value={preset}
           onChange={(k) => {
@@ -67,7 +72,7 @@ export default function ReportsPage() {
           format="DD/MM/YYYY"
           allowClear={false}
         />
-      </Flex>
+      </Toolbar>
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -85,76 +90,87 @@ export default function ReportsPage() {
 
 function Summary({ q }) {
   const s = q.data
-  if (!s) return <Card loading={q.isFetching} />
-  const max = Math.max(1, ...s.by_day.map((d) => d.total))
+  if (!s) return <Card loading />
+  const t = s.totals
+  const days = s.by_day.map((d) => ({ label: dayjs(d.day).format('DD/MM'), current: d.total }))
+  const rate = s.customers.served ? Math.round((s.customers.returning / s.customers.served) * 100) : 0
   return (
-    <Flex vertical gap={16}>
-      <Flex wrap gap={32} style={{ background: '#fff', padding: '12px 16px', borderRadius: 8 }}>
-        <Statistic title="Doanh thu" value={s.totals.total} formatter={formatVND} />
-        <Statistic title="Doanh thu thuần" value={s.totals.net_revenue} formatter={formatVND} />
-        <Statistic title="Thực thu" value={s.totals.collected} formatter={formatVND} styles={{ content: { color: '#389e0d' } }} />
-        <Statistic title="Giảm giá" value={s.totals.discount} formatter={formatVND} />
-        <Statistic title="Công nợ phát sinh" value={s.totals.debt} formatter={formatVND} styles={{ content: { color: s.totals.debt ? '#d46b08' : undefined } }} />
-        <Statistic title="Số hóa đơn" value={s.totals.invoices} />
-      </Flex>
-      <Card size="small" title="Doanh thu theo ngày">
-        {s.by_day.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    <div style={{ opacity: q.isFetching ? 0.6 : 1, transition: 'opacity .2s' }}>
+      <Stagger className="ui-stats rep-stats">
+        <StatCard icon={TrendingUp} tone="rose" label="Doanh thu" value={formatVND(t.total)} foot={`${t.invoices} hóa đơn`} spark={s.by_day.map((d) => d.total)} />
+        <StatCard icon={Sparkles} tone="violet" label="Doanh thu thuần" value={formatVND(t.net_revenue)} foot={t.discount ? `Giảm giá ${formatVND(t.discount)}` : 'Không có giảm giá'} />
+        <StatCard icon={Banknote} tone="green" label="Thực thu" value={formatVND(t.collected)} foot="Tính theo thời điểm thanh toán" />
+        <StatCard icon={Clock} tone="amber" label="Công nợ phát sinh" value={formatVND(t.debt)} foot={t.debt ? 'Cần thu thêm' : 'Đã thu đủ'} />
+      </Stagger>
+      <Card title="Doanh thu theo ngày" style={{ marginBottom: 16 }}>
+        {days.length === 0 ? (
+          <EmptyState title="Chưa có doanh thu trong khoảng này" />
         ) : (
-          <div className="bars">
-            {s.by_day.map((d) => (
-              <div className="bar" key={d.day} title={`${dayjs(d.day).format('DD/MM')}: ${formatVND(d.total)}`}>
-                <div style={{ height: `${(d.total / max) * 150}px` }} />
-                {dayjs(d.day).format('DD/MM')}
-              </div>
-            ))}
-          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={days} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="rep-area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={ACCENT} stopOpacity={0.26} />
+                  <stop offset="1" stopColor={ACCENT} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
+              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={12} />
+              <YAxis tick={AXIS} tickLine={false} axisLine={false} width={44} tickFormatter={compact} />
+              <Tooltip cursor={{ stroke: '#e0d6d9', strokeDasharray: '3 3' }} content={<ChartTip fmt={formatVND} />} />
+              <Area
+                type="monotone"
+                dataKey="current"
+                name="Doanh thu"
+                stroke={ACCENT}
+                strokeWidth={2.5}
+                fill="url(#rep-area)"
+                dot={days.length <= 31 ? { r: 3, fill: '#fff', stroke: ACCENT, strokeWidth: 2 } : false}
+                activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: ACCENT }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         )}
       </Card>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={8}>
-          <Card size="small" title="Thực thu theo hình thức">
-            {s.by_method.map((m) => (
-              <Flex key={m.key} justify="space-between">
-                <span>{payLabel(m.key)}</span>
-                <b>{formatVND(m.amount)}</b>
-              </Flex>
-            ))}
-            {s.by_method.length === 0 && <Typography.Text type="secondary">Chưa có</Typography.Text>}
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card size="small" title="Doanh số theo loại">
-            {s.by_type.map((m) => (
-              <Flex key={m.key} justify="space-between">
-                <Tag color={ITEM_TYPES[m.key]?.color}>{ITEM_TYPES[m.key]?.label ?? m.key}</Tag>
-                <b>{formatVND(m.amount)}</b>
-              </Flex>
-            ))}
-            {s.by_type.length === 0 && <Typography.Text type="secondary">Chưa có</Typography.Text>}
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card size="small" title="Khách hàng">
-            <Flex justify="space-between">
-              <span>Khách được phục vụ</span>
-              <b>{s.customers.served}</b>
-            </Flex>
-            <Flex justify="space-between">
-              <span>Khách mới</span>
-              <b>{s.customers.new}</b>
-            </Flex>
-            <Flex justify="space-between">
-              <span>Khách quay lại</span>
-              <b>{s.customers.returning}</b>
-            </Flex>
-            {s.customers.served > 0 && (
-              <Typography.Text type="secondary">Tỷ lệ quay lại: {Math.round((s.customers.returning / s.customers.served) * 100)}%</Typography.Text>
-            )}
-          </Card>
-        </Col>
-      </Row>
-    </Flex>
+      <div className="ui-grid-3">
+        <Card title="Thực thu theo hình thức">
+          {s.by_method.length ? (
+            <BarList rows={s.by_method.map((m) => ({ key: m.key, label: payLabel(m.key), value: m.amount }))} format={formatVND} />
+          ) : (
+            <EmptyState title="Chưa có thanh toán" />
+          )}
+        </Card>
+        <Card title="Doanh số theo loại">
+          {s.by_type.length ? (
+            <BarList rows={s.by_type.map((m) => ({ key: m.key, label: ITEM_TYPES[m.key]?.label ?? m.key, value: m.amount }))} format={formatVND} />
+          ) : (
+            <EmptyState title="Chưa có doanh số" />
+          )}
+        </Card>
+        <Card title="Khách hàng">
+          <div className="rep-cus">
+            <div className="rep-ring" style={{ '--p': rate }}>
+              <b>{rate}%</b>
+              <small>quay lại</small>
+            </div>
+            <ul>
+              <li>
+                <span>Được phục vụ</span>
+                <b>{s.customers.served}</b>
+              </li>
+              <li>
+                <span>Khách mới</span>
+                <b>{s.customers.new}</b>
+              </li>
+              <li>
+                <span>Khách quay lại</span>
+                <b>{s.customers.returning}</b>
+              </li>
+            </ul>
+          </div>
+        </Card>
+      </div>
+    </div>
   )
 }
 
@@ -222,7 +238,7 @@ function Staff({ q, onOpen }) {
         )
       }
       columns={[
-        { title: 'Nhân viên', dataIndex: 'full_name', fixed: 'left' },
+        { title: 'Nhân viên', dataIndex: 'full_name', fixed: 'left', render: (n) => <Person name={n} size={30} /> },
         ...cols.map(([k, title, f]) => ({ title, dataIndex: k, align: 'right', render: f, sorter: (a, b) => a[k] - b[k] })),
         { title: 'Tổng hoa hồng', dataIndex: 'commission', align: 'right', render: (v) => <b>{formatVND(v)}</b>, sorter: (a, b) => a.commission - b.commission },
       ]}
@@ -237,11 +253,11 @@ function CommissionDrawer({ staff, params, tz, onClose }) {
   })
   return (
     <Drawer open title={`Hoa hồng · ${staff.full_name}`} onClose={onClose} size={760}>
-      <Flex gap={32} style={{ marginBottom: 12 }}>
-        <Statistic title="Làm dịch vụ" value={data?.perform ?? 0} formatter={formatVND} />
-        <Statistic title="Tư vấn bán" value={data?.sell ?? 0} formatter={formatVND} />
-        <Statistic title="Tổng hoa hồng" value={data?.total ?? 0} formatter={formatVND} />
-      </Flex>
+      <Stagger className="ui-stats three">
+        <StatCard icon={Sparkles} tone="violet" label="Làm dịch vụ" value={formatVND(data?.perform ?? 0)} />
+        <StatCard icon={Coins} tone="amber" label="Tư vấn bán" value={formatVND(data?.sell ?? 0)} />
+        <StatCard icon={Wallet} tone="rose" label="Tổng hoa hồng" value={formatVND(data?.total ?? 0)} />
+      </Stagger>
       <Table
         rowKey="id"
         size="small"
@@ -267,16 +283,18 @@ function Debts({ q, tz }) {
   const rows = q.data ?? []
   return (
     <>
-      <Statistic title="Tổng công nợ khách hàng" value={rows.reduce((s, r) => s + r.owed, 0)} formatter={formatVND} style={{ marginBottom: 12 }} />
+      <Stagger className="ui-stats">
+        <StatCard icon={Clock} tone="amber" label="Tổng công nợ khách hàng" value={formatVND(rows.reduce((s, r) => s + r.owed, 0))} foot={`${rows.length} hóa đơn còn nợ`} />
+      </Stagger>
       <Table
         rowKey="id"
         loading={q.isFetching}
         dataSource={rows}
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         columns={[
-          { title: 'Hóa đơn', dataIndex: 'code' },
+          { title: 'Hóa đơn', dataIndex: 'code', render: (c) => <span className="ui-code">{c}</span> },
           { title: 'Ngày', dataIndex: 'created_at', render: (v) => fmtDateTime(v, tz) },
-          { title: 'Khách hàng', render: (_, r) => (r.customer_name ? `${r.customer_name}${r.customer_phone ? ' · ' + r.customer_phone : ''}` : 'Khách lẻ') },
+          { title: 'Khách hàng', render: (_, r) => <Person name={r.customer_name ?? 'Khách lẻ'} sub={r.customer_phone} size={30} /> },
           { title: 'Tổng', dataIndex: 'total', align: 'right', render: formatVND },
           { title: 'Đã trả', dataIndex: 'paid', align: 'right', render: formatVND },
           { title: 'Còn nợ', dataIndex: 'owed', align: 'right', render: (v) => <b style={{ color: '#d46b08' }}>{formatVND(v)}</b> },

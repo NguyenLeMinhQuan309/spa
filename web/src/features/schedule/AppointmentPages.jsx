@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, Empty, Flex, Result, Skeleton, Tag, Typography } from 'antd'
+import { Button, Card, Empty, Flex, Result, Skeleton, Typography } from 'antd'
+import { CalendarDays } from 'lucide-react'
+import { Avatar, Pill } from '../../components/ui'
 import { DollarOutlined, EditOutlined, PhoneOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
@@ -38,9 +40,10 @@ export function AppointmentDetailPage() {
 
   return (
     <div className="appt-detail">
-      <Card size="small">
+      <Card size="small" className="appt-hero">
         <Flex justify="space-between" align="start" gap={8}>
-          <div>
+          <Avatar name={a.customer_name ?? 'Khách lẻ'} size={44} />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <Typography.Title level={5} style={{ margin: 0 }}>
               {a.customer_name ?? 'Khách lẻ'}
             </Typography.Title>
@@ -51,15 +54,12 @@ export function AppointmentDetailPage() {
             )}
           </div>
           <Flex vertical gap={4} align="end">
-            <Tag color={st.color} style={{ marginInlineEnd: 0 }}>
-              {st.label}
-            </Tag>
-            <Tag color={pay.color} style={{ marginInlineEnd: 0 }}>
-              {pay.label}
-            </Tag>
+            <Pill color={st.color}>{st.label}</Pill>
+            <Pill color={pay.color}>{pay.label}</Pill>
           </Flex>
         </Flex>
         <div className="appt-detail-when">
+          <CalendarDays size={16} />
           {inTz(a.starts_at, tz).format('dddd, DD/MM/YYYY')} · {fmtTime(a.starts_at, tz)} – {fmtTime(a.ends_at, tz)}
         </div>
         {a.source && <Typography.Text type="secondary">Nguồn: {a.source}</Typography.Text>}
@@ -69,6 +69,8 @@ export function AppointmentDetailPage() {
       <Card size="small" title="Dịch vụ" style={{ marginTop: 12 }}>
         {a.items.map((i) => (
           <div key={i.id} className="appt-detail-item">
+            <Avatar name={i.staff_name ?? '?'} size={32} />
+            <div style={{ flex: 1, minWidth: 0 }}>
             <Flex justify="space-between">
               <b>{i.service_name}</b>
               <span>{formatVND(i.price)}</span>
@@ -78,11 +80,12 @@ export function AppointmentDetailPage() {
               {i.room_name && ` · ${i.room_name}`}
             </div>
             {i.seller_name && <div className="sub">Tư vấn: {i.seller_name}</div>}
+            </div>
           </div>
         ))}
-        <Flex justify="space-between" style={{ marginTop: 8 }}>
+        <Flex justify="space-between" align="center" style={{ marginTop: 10 }}>
           <b>Tổng</b>
-          <b>{formatVND(a.total)}</b>
+          <b className="ui-grad-text">{formatVND(a.total)}</b>
         </Flex>
       </Card>
 

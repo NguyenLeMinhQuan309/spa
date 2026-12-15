@@ -1458,8 +1458,6 @@ body {
 .bk-when { font-size: 17px; font-weight: 700; color: var(--ink); }
 .bk-total { display: flex; justify-content: space-between; border-top: 1px dashed var(--line); padding-top: 8px; margin-bottom: 10px; }
 .bk-total b { color: var(--brand); font-size: 16px; }
-.otp-form .ant-otp { width: 100%; justify-content: space-between; }
-.otp-form .ant-otp-input { width: 44px; }
 
 .bk-profile-name { font-size: 18px; font-weight: 700; }
 .bk-profile-stats { display: flex; gap: 24px; margin-top: 10px; }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { App, Button, Card, Checkbox, Empty, Flex, Form, Input, Modal, Popconfirm, Skeleton, Space, Tag, Typography } from 'antd'
-import { LockOutlined, PlusOutlined } from '@ant-design/icons'
+import { App, Button, Card, Checkbox, Flex, Form, Input, Modal, Popconfirm, Skeleton, Space, Tag, Typography } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import { Crown, ShieldCheck, Users } from 'lucide-react'
+import { EmptyState, IconChip, Toolbar } from '../../components/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { useRoles } from '../../api/hooks'
@@ -14,13 +16,16 @@ export default function RolesPage() {
   if (isLoading) return <Skeleton active />
   return (
     <>
-      <Flex justify="space-between" align="center" style={{ marginBottom: 12 }} gap={8} wrap>
+      <Toolbar
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ name: '', permissions: [] })}>
+            Thêm vai trò
+          </Button>
+        }
+      >
         <Typography.Text type="secondary">Mỗi tài khoản có một vai trò. Đổi quyền có hiệu lực trong vòng 15 phút.</Typography.Text>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ name: '', permissions: [] })}>
-          Thêm vai trò
-        </Button>
-      </Flex>
-      {roles?.length === 0 && <Empty description="Chưa có vai trò" />}
+      </Toolbar>
+      {roles?.length === 0 && <EmptyState icon={ShieldCheck} title="Chưa có vai trò" />}
       <div className="team-grid">
         {roles?.map((r) => {
           const owner = r.permissions.includes('*')
@@ -32,11 +37,15 @@ export default function RolesPage() {
               onClick={owner ? undefined : () => setEditing(r)}
               title={
                 <Space>
-                  {owner && <LockOutlined />}
+                  <IconChip icon={owner ? Crown : ShieldCheck} tone={owner ? 'amber' : 'violet'} size={30} />
                   {r.name}
                 </Space>
               }
-              extra={<Typography.Text type="secondary">{r.users} tài khoản</Typography.Text>}
+              extra={
+                <span className="ui-pill neutral no-dot">
+                  <Users size={13} /> {r.users}
+                </span>
+              }
             >
               {owner ? (
                 <Typography.Text type="secondary">Toàn quyền. Vai trò chủ cửa hàng không sửa được.</Typography.Text>

@@ -1,5 +1,7 @@
-import { Button, Descriptions, Drawer, Empty, Flex, Progress, Statistic, Table, Tabs, Tag, Typography } from 'antd'
+import { Button, Descriptions, Drawer, Flex, Progress, Table, Tabs, Typography } from 'antd'
 import { EditOutlined, ShoppingCartOutlined } from '@ant-design/icons'
+import { CircleAlert, Gem, Package, Receipt, Wallet } from 'lucide-react'
+import { Avatar, EmptyState, Pill, Stagger, StatCard } from '../../components/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
@@ -36,7 +38,17 @@ export default function CustomerDrawer({ customer, onEdit, onClose }) {
       open
       onClose={onClose}
       size={720}
-      title={`${customer.full_name} · ${customer.code}`}
+      title={
+        <Flex align="center" gap={12}>
+          <Avatar name={customer.full_name} size={40} />
+          <div style={{ lineHeight: 1.3 }}>
+            <div>{customer.full_name}</div>
+            <div className="ui-muted" style={{ fontSize: 12, fontWeight: 400 }}>
+              <span className="ui-code">{customer.code}</span> · {customer.phone}
+            </div>
+          </div>
+        </Flex>
+      }
       extra={
         <Flex gap={8}>
           {can('invoice.create') && (
@@ -52,12 +64,12 @@ export default function CustomerDrawer({ customer, onEdit, onClose }) {
         </Flex>
       }
     >
-      <Flex wrap gap={32} style={{ marginBottom: 16 }}>
-        <Statistic title="Đã chi tiêu" value={spent} formatter={formatVND} />
-        <Statistic title="Thẻ trả trước" value={wallet?.balance ?? customer.wallet_balance} formatter={formatVND} />
-        <Statistic title="Điểm" value={customer.points} />
-        {owed > 0 && <Statistic title="Còn nợ" value={owed} formatter={formatVND} styles={{ content: { color: '#d46b08' } }} />}
-      </Flex>
+      <Stagger className="ui-stats cus-drawer-stats">
+        <StatCard icon={Receipt} tone="rose" label="Đã chi tiêu" value={formatVND(spent)} />
+        <StatCard icon={Wallet} tone="violet" label="Thẻ trả trước" value={formatVND(wallet?.balance ?? customer.wallet_balance)} />
+        <StatCard icon={Gem} tone="amber" label="Điểm" value={customer.points} />
+        {owed > 0 && <StatCard icon={CircleAlert} tone="sky" label="Còn nợ" value={<span className="ui-money neg">{formatVND(owed)}</span>} />}
+      </Stagger>
       <Tabs
         items={[
           {
@@ -85,14 +97,14 @@ export default function CustomerDrawer({ customer, onEdit, onClose }) {
             label: `Liệu trình (${packages.filter((p) => p.status === 'active').length})`,
             children:
               packages.length === 0 && !loadingPkgs ? (
-                <Empty description="Chưa mua liệu trình" />
+                <EmptyState icon={Package} title="Chưa mua liệu trình" />
               ) : (
                 <Flex vertical gap={12}>
                   {packages.map((cp) => (
                     <div key={cp.id} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: 12, opacity: cp.status === 'active' ? 1 : 0.6 }}>
                       <Flex justify="space-between" wrap>
                         <b>{cp.package_name}</b>
-                        <Tag color={PKG_STATUS[cp.status].color}>{PKG_STATUS[cp.status].label}</Tag>
+                        <Pill color={PKG_STATUS[cp.status].color}>{PKG_STATUS[cp.status].label}</Pill>
                       </Flex>
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         Mua {fmtDateTime(cp.purchased_at, tz)}
@@ -102,7 +114,7 @@ export default function CustomerDrawer({ customer, onEdit, onClose }) {
                       {cp.balances.map((b) => (
                         <Flex key={b.service_id} gap={12} align="center">
                           <span style={{ width: 200 }}>{b.service_name}</span>
-                          <Progress percent={b.total ? ((b.total - b.remaining) / b.total) * 100 : 0} showInfo={false} style={{ flex: 1, margin: 0 }} />
+                          <Progress percent={b.total ? ((b.total - b.remaining) / b.total) * 100 : 0} showInfo={false} strokeColor={{ from: '#e05a8d', to: '#c2185b' }} style={{ flex: 1, margin: 0 }} />
                           <span style={{ width: 90, textAlign: 'right' }}>
                             còn <b>{b.remaining}</b>/{b.total}
                           </span>
@@ -154,7 +166,7 @@ export default function CustomerDrawer({ customer, onEdit, onClose }) {
                         { title: 'Thời gian', dataIndex: 'created_at', render: (v) => fmtDateTime(v, tz) },
                         { title: 'Tổng', dataIndex: 'total', align: 'right', render: formatVND },
                         { title: 'Đã trả', dataIndex: 'paid', align: 'right', render: formatVND },
-                        { title: 'Trạng thái', dataIndex: 'status', render: (s) => <Tag color={INVOICE_STATUS[s].color}>{INVOICE_STATUS[s].label}</Tag> },
+                        { title: 'Trạng thái', dataIndex: 'status', render: (s) => <Pill color={INVOICE_STATUS[s].color}>{INVOICE_STATUS[s].label}</Pill> },
                       ]}
                     />
                   ),

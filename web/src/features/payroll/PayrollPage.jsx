@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { App, Button, Card, DatePicker, Drawer, Flex, Statistic, Table, Tag } from 'antd'
+import { App, Button, Card, DatePicker, Drawer, Flex, Table } from 'antd'
+import { Banknote, Percent, Wallet } from 'lucide-react'
+import { Person, StatCard, Stagger } from '../../components/ui'
 import { DownloadOutlined, FileExcelOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -58,11 +60,16 @@ export default function PayrollPage() {
       title: 'Nhân viên',
       dataIndex: 'full_name',
       render: (v, r) => (
-        <div>
-          <a onClick={() => setOpen(r)}>{v}</a>
-          {!r.is_active && <Tag style={{ marginLeft: 6 }}>Nghỉ</Tag>}
-          {r.position && <div className="muted small">{r.position}</div>}
-        </div>
+        <Person
+          name={v}
+          sub={
+            <>
+              {r.position}
+              {!r.is_active && <span className="ui-pill neutral no-dot" style={{ marginLeft: 6 }}>Nghỉ</span>}
+            </>
+          }
+          onClick={() => setOpen(r)}
+        />
       ),
     },
     { title: 'Ngày công', dataIndex: 'work_days', align: 'center', width: 96 },
@@ -70,7 +77,7 @@ export default function PayrollPage() {
     { title: 'Doanh thu', dataIndex: 'revenue', align: 'right', render: money },
     { title: 'HH làm DV', dataIndex: 'perform', align: 'right', render: money },
     { title: 'HH tư vấn bán', dataIndex: 'sell', align: 'right', render: money },
-    { title: 'Tổng lương', dataIndex: 'total', align: 'right', render: (v) => <b>{formatVND(v)}</b> },
+    { title: 'Tổng lương', dataIndex: 'total', align: 'right', render: (v) => <span className="ui-money" style={{ color: 'var(--brand)' }}>{formatVND(v)}</span> },
     {
       key: 'x',
       width: 56,
@@ -98,17 +105,11 @@ export default function PayrollPage() {
         </Button>
       </Flex>
 
-      <div className="dash-tiles three">
-        <Card size="small">
-          <Statistic title="Lương cơ bản" value={sum('base_salary')} formatter={formatVND} />
-        </Card>
-        <Card size="small">
-          <Statistic title="Hoa hồng" value={sum('commission')} formatter={formatVND} />
-        </Card>
-        <Card size="small">
-          <Statistic title="Tổng chi lương" value={sum('total')} formatter={formatVND} styles={{ content: { color: 'var(--brand)' } }} />
-        </Card>
-      </div>
+      <Stagger className="ui-stats three">
+        <StatCard icon={Banknote} tone="sky" label="Lương cơ bản" value={formatVND(sum('base_salary'))} />
+        <StatCard icon={Percent} tone="violet" label="Hoa hồng" value={formatVND(sum('commission'))} />
+        <StatCard icon={Wallet} tone="rose" label="Tổng chi lương" value={formatVND(sum('total'))} />
+      </Stagger>
 
       <Card style={{ marginTop: 12 }} styles={{ body: { padding: 0 } }}>
         <Table
@@ -200,11 +201,11 @@ function LinesDrawer({ staff, params, tz, busy, mobile, onClose, onExport }) {
       }
     >
       {staff && (
-        <Flex gap={16} wrap style={{ marginBottom: 12 }}>
-          <Statistic title="Lương cơ bản" value={staff.base_salary} formatter={formatVND} />
-          <Statistic title="Hoa hồng" value={staff.commission} formatter={formatVND} />
-          <Statistic title="Tổng lương" value={staff.total} formatter={formatVND} styles={{ content: { color: 'var(--brand)' } }} />
-        </Flex>
+        <Stagger className="ui-stats three">
+          <StatCard icon={Banknote} tone="sky" label="Lương cơ bản" value={formatVND(staff.base_salary)} />
+          <StatCard icon={Percent} tone="violet" label="Hoa hồng" value={formatVND(staff.commission)} />
+          <StatCard icon={Wallet} tone="rose" label="Tổng lương" value={formatVND(staff.total)} />
+        </Stagger>
       )}
       {mobile ? (
         <div className="payroll-lines">

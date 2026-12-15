@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { App, Button, Flex, Form, Input, InputNumber, Modal, Select, Switch, Table, Tag } from 'antd'
+import { App, Button, Flex, Form, Input, InputNumber, Modal, Segmented, Select, Switch, Table } from 'antd'
+import { Clock, Sparkles } from 'lucide-react'
+import { IconChip, Toolbar } from '../../components/ui'
+
+const CHIP_TONES = ['rose', 'violet', 'teal', 'amber', 'sky', 'green']
 import { ExperimentOutlined, PercentageOutlined, PlusOutlined } from '@ant-design/icons'
 import MaterialsModal from './MaterialsModal'
 import StaffCommissionsModal from './StaffCommissionsModal'
@@ -13,6 +17,7 @@ import { commFrom, commTo } from '../../utils/commission'
 import { fmtRate, formatVND } from '../../utils/format'
 
 export default function ServicesPage() {
+  const [catFilter, setCatFilter] = useState('all')
   const { message } = App.useApp()
   const qc = useQueryClient()
   const can = useAuth((s) => s.can)
@@ -73,34 +78,50 @@ export default function ServicesPage() {
 
   return (
     <>
-      <Flex gap={8} style={{ marginBottom: 12 }} wrap>
-        <Flex gap={4} wrap align="center">
-          {categories.map((c) => (
-            <Tag key={c.id}>{c.name}</Tag>
-          ))}
-        </Flex>
-        <div style={{ flex: 1 }} />
-        {manage && (
-          <>
-            <Button onClick={() => { catForm.resetFields(); setCatOpen(true) }}>Thêm danh mục</Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => open({})}>
-              Thêm dịch vụ
-            </Button>
-          </>
+      <Toolbar
+        extra={
+          manage && (
+            <>
+              <Button onClick={() => { catForm.resetFields(); setCatOpen(true) }}>Thêm danh mục</Button>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => open({})}>
+                Thêm dịch vụ
+              </Button>
+            </>
+          )
+        }
+      >
+        {categories.length > 0 && (
+          <Segmented
+            value={catFilter}
+            onChange={setCatFilter}
+            options={[{ value: 'all', label: `Tất cả (${services.length})` }, ...categories.map((c) => ({ value: c.id, label: `${c.name} (${services.filter((x) => x.category_id === c.id).length})` }))]}
+            style={{ maxWidth: '100%', overflowX: 'auto' }}
+          />
         )}
-      </Flex>
+      </Toolbar>
       <Table
         rowKey="id"
         loading={isFetching}
-        dataSource={services}
+        dataSource={catFilter === 'all' ? services : services.filter((x) => x.category_id === catFilter)}
         pagination={false}
         scroll={{ x: 700 }}
         onRow={(s) => ({ onClick: () => manage && open(s), style: { cursor: manage ? 'pointer' : undefined, opacity: s.is_active ? 1 : 0.5 } })}
         columns={[
-          { title: 'Tên dịch vụ', dataIndex: 'name' },
-          { title: 'Danh mục', dataIndex: 'category_id', render: catName },
-          { title: 'Giá', dataIndex: 'price', align: 'right', render: formatVND },
-          { title: 'Thời lượng', dataIndex: 'duration_min', align: 'right', render: (v) => `${v} phút` },
+          {
+            title: 'Dịch vụ',
+            dataIndex: 'name',
+            render: (n, x) => (
+              <span className="ui-person">
+                <IconChip icon={Sparkles} tone={CHIP_TONES[(categories.findIndex((c) => c.id === x.category_id) + 1) % CHIP_TONES.length]} size={36} />
+                <span className="ui-person-text">
+                  <b>{n}</b>
+                  <small>{catName(x.category_id) || 'Chưa phân loại'}</small>
+                </span>
+              </span>
+            ),
+          },
+          { title: 'Giá', dataIndex: 'price', align: 'right', render: (v) => <span className="ui-money">{formatVND(v)}</span> },
+          { title: 'Thời lượng', dataIndex: 'duration_min', align: 'right', render: (v) => <span className="ui-pill neutral no-dot"><Clock size={12} /> {v} phút</span> },
           { title: 'HH làm', align: 'right', render: (_, s) => fmtRate(s.perform_comm_type, s.perform_comm_value) },
           { title: 'HH tư vấn', align: 'right', render: (_, s) => fmtRate(s.sell_comm_type, s.sell_comm_value) },
           {

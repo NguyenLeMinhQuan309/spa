@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Result, Spin } from 'antd'
-import { CalendarOutlined, UserOutlined } from '@ant-design/icons'
+import { CalendarHeart, UserRound } from 'lucide-react'
 import { SafeArea, TabBar } from 'antd-mobile'
 import { useQuery } from '@tanstack/react-query'
 import Logo from '../../components/Logo'
@@ -64,8 +64,8 @@ function Shell() {
       </main>
       <nav className="bk-tabs">
         <TabBar activeKey={active} onChange={(k) => navigate(k)}>
-          <TabBar.Item key={base} icon={<CalendarOutlined />} title="Đặt lịch" />
-          <TabBar.Item key={`${base}/me`} icon={<UserOutlined />} title="Lịch của tôi" />
+          <TabBar.Item key={base} icon={<CalendarHeart size={22} strokeWidth={1.8} />} title="Đặt lịch" />
+          <TabBar.Item key={`${base}/me`} icon={<UserRound size={22} strokeWidth={1.8} />} title="Lịch của tôi" />
         </TabBar>
         <SafeArea position="bottom" />
       </nav>

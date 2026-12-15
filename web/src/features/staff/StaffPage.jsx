@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { App, Button, Flex, Form, Input, Modal, Switch, Table } from 'antd'
+import { Person } from '../../components/ui'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -65,10 +66,9 @@ export default function StaffPage() {
         pagination={false}
         onRow={(s) => ({ onClick: () => manage && open(s), style: { cursor: manage ? 'pointer' : undefined, opacity: s.is_active ? 1 : 0.5 } })}
         columns={[
-          { title: 'Họ tên', dataIndex: 'full_name' },
-          { title: 'Chức vụ', dataIndex: 'position' },
+          { title: 'Nhân viên', dataIndex: 'full_name', render: (n, x) => <Person name={n} sub={x.position || 'Chưa có chức vụ'} /> },
           { title: 'SĐT', dataIndex: 'phone' },
-          ...(manage ? [{ title: 'Lương cơ bản', dataIndex: 'base_salary', align: 'right', render: (v) => (v != null ? formatVND(v) : '') }] : []),
+          ...(manage ? [{ title: 'Lương cơ bản', dataIndex: 'base_salary', align: 'right', render: (v) => (v != null ? <span className="ui-money">{formatVND(v)}</span> : '') }] : []),
           {
             title: 'Đang làm',
             dataIndex: 'is_active',

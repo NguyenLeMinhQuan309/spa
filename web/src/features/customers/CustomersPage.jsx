@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { App, Button, Checkbox, DatePicker, Flex, Form, Input, Modal, Popconfirm, Select, Table } from 'antd'
+import { App, Button, Checkbox, DatePicker, Form, Input, Modal, Popconfirm, Select, Table } from 'antd'
 import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -7,6 +7,8 @@ import { useCustomers } from '../../api/hooks'
 import { useAuth } from '../../app/auth'
 import { dayjs, formatVND } from '../../utils/format'
 import CustomerDrawer from './CustomerDrawer'
+import { Cake, CreditCard, Star, Users } from 'lucide-react'
+import { Person, StatCard, Stagger, Toolbar } from '../../components/ui'
 
 export default function CustomersPage() {
   const { message } = App.useApp()
@@ -59,15 +61,25 @@ export default function CustomersPage() {
 
   return (
     <>
-      <Flex gap={8} style={{ marginBottom: 12 }} wrap>
-        <Input prefix={<SearchOutlined />} placeholder="Tìm theo tên, SĐT hoặc mã" value={text} onChange={(e) => setText(e.target.value)} allowClear style={{ maxWidth: 320 }} />
-        <div style={{ flex: 1 }} />
-        {can('customer.create') && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => open({})}>
-            Thêm khách hàng
-          </Button>
-        )}
-      </Flex>
+      {!q && (
+        <Stagger className="ui-stats cus-stats">
+          <StatCard icon={Users} tone="rose" label="Khách hàng" value={data.length.toLocaleString('vi-VN')} foot={data.length >= 200 ? 'Hiện 200 khách gần nhất' : 'Tổng số khách'} />
+          <StatCard icon={CreditCard} tone="violet" label="Số dư thẻ trả trước" value={formatVND(data.reduce((a, c) => a + (c.wallet_balance || 0), 0))} foot={`${data.filter((c) => c.wallet_balance > 0).length} khách có thẻ`} />
+          <StatCard icon={Star} tone="amber" label="Điểm tích lũy" value={data.reduce((a, c) => a + (c.points || 0), 0).toLocaleString('vi-VN')} foot="Tổng điểm của khách" />
+          <StatCard icon={Cake} tone="teal" label="Sinh nhật tháng này" value={data.filter((c) => c.birthday && dayjs(c.birthday).month() === dayjs().month()).length} foot="Gửi lời chúc, tặng ưu đãi" />
+        </Stagger>
+      )}
+      <Toolbar
+        extra={
+          can('customer.create') && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => open({})}>
+              Thêm khách hàng
+            </Button>
+          )
+        }
+      >
+        <Input prefix={<SearchOutlined />} placeholder="Tìm theo tên, SĐT hoặc mã" value={text} onChange={(e) => setText(e.target.value)} allowClear style={{ maxWidth: 340 }} />
+      </Toolbar>
       <Table
         rowKey="id"
         loading={isFetching}
@@ -76,12 +88,11 @@ export default function CustomersPage() {
         scroll={{ x: 800 }}
         onRow={(c) => ({ onClick: () => setViewing(c.id), style: { cursor: 'pointer' } })}
         columns={[
-          { title: 'Mã', dataIndex: 'code', width: 124 },
-          { title: 'Họ tên', dataIndex: 'full_name' },
+          { title: 'Khách hàng', dataIndex: 'full_name', render: (n, c) => <Person name={n} sub={c.code} /> },
           { title: 'SĐT', dataIndex: 'phone', width: 130 },
           { title: 'Sinh nhật', dataIndex: 'birthday', width: 110, render: (v) => (v ? dayjs(v).format('DD/MM/YYYY') : '') },
-          { title: 'Điểm', dataIndex: 'points', width: 80, align: 'right' },
-          { title: 'Số dư thẻ', dataIndex: 'wallet_balance', width: 120, align: 'right', render: (v) => (v ? formatVND(v) : '') },
+          { title: 'Điểm', dataIndex: 'points', width: 90, align: 'right', render: (v) => (v ? <span className="ui-pill warning">{v.toLocaleString('vi-VN')}</span> : '') },
+          { title: 'Số dư thẻ', dataIndex: 'wallet_balance', width: 120, align: 'right', render: (v) => (v ? <span className="ui-money">{formatVND(v)}</span> : '') },
           { title: 'Ghi chú da', dataIndex: 'skin_note', ellipsis: true },
           {
             width: 48,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { App, Badge, Button, DatePicker, Flex, Space, Tag, Typography } from 'antd'
+import { App, Button, DatePicker, Space, Tag, Typography } from 'antd'
 import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
@@ -9,6 +9,7 @@ import { APPT_COLORS, APPT_STATUS, PAY_STATUS, dayjs, fmtTime, inTz, toApi } fro
 import AppointmentModal from './AppointmentModal'
 import AppointmentDrawer from './AppointmentDrawer'
 import { useLive } from '../../app/live'
+import { Avatar, StatusPill, Toolbar } from '../../components/ui'
 
 const START_HOUR = 7
 const END_HOUR = 22
@@ -119,28 +120,27 @@ export default function CalendarPage() {
 
   return (
     <>
-      <Flex wrap gap={8} align="center" style={{ marginBottom: 12 }}>
+      <Toolbar
+        extra={
+          can('appointment.create') && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ defaults: { start: dayjs.tz(`${dayStr} ${dayjs().tz(tz).add(1, 'hour').format('HH')}:00`, tz) } })}>
+              Đặt lịch
+            </Button>
+          )
+        }
+      >
         <Space.Compact>
           <Button icon={<LeftOutlined />} onClick={() => setDay(day.subtract(1, 'day'))} />
           <Button onClick={() => setDay(dayjs().tz(tz).startOf('day'))}>Hôm nay</Button>
           <Button icon={<RightOutlined />} onClick={() => setDay(day.add(1, 'day'))} />
         </Space.Compact>
         <DatePicker value={day} onChange={(d) => d && setDay(d.startOf('day'))} format="dddd, DD/MM/YYYY" allowClear={false} />
-        <Typography.Text type="secondary">
-          {appts.filter((a) => a.status !== 'cancelled').length} lịch hẹn
-        </Typography.Text>
-        <Badge
-          status={live === 'live' ? 'success' : live === 'connecting' ? 'processing' : 'error'}
-          text={live === 'live' ? 'Trực tiếp' : live === 'connecting' ? 'Đang kết nối' : 'Mất kết nối'}
-        />
+        <StatusPill tone="brand">{appts.filter((a) => a.status !== 'cancelled').length} lịch hẹn</StatusPill>
+        <StatusPill tone={live === 'live' ? 'success' : live === 'connecting' ? 'warning' : 'danger'}>
+          {live === 'live' ? 'Trực tiếp' : live === 'connecting' ? 'Đang kết nối' : 'Mất kết nối'}
+        </StatusPill>
         {isFetching && <Typography.Text type="secondary">Đang tải…</Typography.Text>}
-        <div style={{ flex: 1 }} />
-        {can('appointment.create') && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ defaults: { start: dayjs.tz(`${dayStr} ${dayjs().tz(tz).add(1, 'hour').format('HH')}:00`, tz) } })}>
-            Đặt lịch
-          </Button>
-        )}
-      </Flex>
+      </Toolbar>
 
       <div className="cal-wrap">
         <div className="cal-grid">
@@ -157,8 +157,12 @@ export default function CalendarPage() {
 
           {columns.map((col) => (
             <div className="cal-col" key={col.id ?? 'none'}>
-              <div className="cal-head" title={col.name} style={{ color: col.id ? undefined : '#999' }}>
-                {col.name}
+              <div className={`cal-head${col.id ? '' : ' none'}`} title={col.name}>
+                {col.id && <Avatar name={col.name} size={28} />}
+                <span className="cal-head-text">
+                  <b>{col.name}</b>
+                  <small>{appts.filter((a) => a.status !== 'cancelled' && a.items.some((i) => (i.staff_id ?? null) === col.id)).length} lịch</small>
+                </span>
               </div>
               <div
                 className={`cal-body${dropCol === col.id ? ' cal-drop' : ''}`}

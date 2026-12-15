@@ -46,13 +46,13 @@ export const APPT_STATUS = {
 
 /** Calendar block colors per status: [background, border]. */
 export const APPT_COLORS = {
-  booked: ['#e6f4ff', '#1677ff'],
-  confirmed: ['#f0f5ff', '#2f54eb'],
-  arrived: ['#fffbe6', '#faad14'],
-  in_service: ['#fff7e6', '#fa8c16'],
-  done: ['#f6ffed', '#52c41a'],
-  cancelled: ['#fafafa', '#bfbfbf'],
-  no_show: ['#fff1f0', '#ff4d4f'],
+  booked: ['#eef4ff', '#4c7dff'],
+  confirmed: ['#f1ecfe', '#7353e5'],
+  arrived: ['#fff6df', '#dc9b00'],
+  in_service: ['#fff0e5', '#ee7416'],
+  done: ['#e8f6ee', '#2a9a58'],
+  cancelled: ['#f5f2f2', '#bdb4b7'],
+  no_show: ['#fdeced', '#e0484f'],
 }
 
 /** Mirrors check_transition in the backend. */

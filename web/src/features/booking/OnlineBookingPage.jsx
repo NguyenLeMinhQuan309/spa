@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { App, Button, Card, Flex, Input, List, Switch, TimePicker } from 'antd'
 import { CopyOutlined, ExportOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link2, Sparkles, Store, UsersRound } from 'lucide-react'
+import { Avatar, IconChip } from '../../components/ui'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBranch, useServices, useStaff } from '../../api/hooks'
 import { useAuth } from '../../app/auth'
@@ -57,9 +59,9 @@ export default function OnlineBookingPage() {
   if (!branch) return null
   return (
     <div className="ob">
-      <Card title="Link đặt lịch cho khách">
+      <Card className="ob-link" title={<span className="ob-title"><IconChip icon={Link2} tone="rose" size={30} />Link đặt lịch cho khách</span>}>
         <p className="muted" style={{ marginTop: 0 }}>
-          Gửi link này qua Zalo, Facebook, Google Maps hoặc in mã QR tại quầy. Khách chọn dịch vụ, giờ trống và xác nhận bằng mã gửi qua tin nhắn.
+          Gửi link này qua Zalo, Facebook, Google Maps hoặc in mã QR tại quầy. Khách chọn dịch vụ, giờ trống rồi điền tên và số điện thoại để xác nhận.
         </p>
         <Flex gap={8} wrap>
           <Input readOnly value={link} style={{ flex: 1, minWidth: 240 }} onFocus={(e) => e.target.select()} />
@@ -72,7 +74,7 @@ export default function OnlineBookingPage() {
         </Flex>
       </Card>
 
-      <Card title={`Chi nhánh: ${branch.name}`}>
+      <Card title={<span className="ob-title"><IconChip icon={Store} tone="violet" size={30} />Chi nhánh: {branch.name}</span>}>
         <Flex vertical gap={16}>
           <Flex gap={12} align="center">
             <Switch checked={branch.online_booking} loading={saving} onChange={(v) => saveBranch({ online_booking: v })} />
@@ -108,7 +110,7 @@ export default function OnlineBookingPage() {
       </Card>
 
       <div className="ob-lists">
-        <Card title="Dịch vụ cho đặt online" styles={{ body: { padding: 0 } }}>
+        <Card title={<span className="ob-title"><IconChip icon={Sparkles} tone="teal" size={30} />Dịch vụ cho đặt online</span>} styles={{ body: { padding: 0 } }}>
           <List
             dataSource={services}
             locale={{ emptyText: 'Chưa có dịch vụ' }}
@@ -128,7 +130,7 @@ export default function OnlineBookingPage() {
             )}
           />
         </Card>
-        <Card title="Nhân viên nhận lịch online" styles={{ body: { padding: 0 } }}>
+        <Card title={<span className="ob-title"><IconChip icon={UsersRound} tone="amber" size={30} />Nhân viên nhận lịch online</span>} styles={{ body: { padding: 0 } }}>
           <List
             dataSource={staff}
             locale={{ emptyText: 'Chưa có nhân viên' }}
@@ -143,7 +145,7 @@ export default function OnlineBookingPage() {
                   />
                 }
               >
-                <List.Item.Meta title={s.full_name} description={s.position || ' '} />
+                <List.Item.Meta avatar={<Avatar name={s.full_name} size={36} />} title={s.full_name} description={s.position || ' '} />
               </List.Item>
             )}
           />

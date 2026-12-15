@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Card, Empty, Popconfirm, Skeleton, Tag } from 'antd'
-import { EnvironmentOutlined } from '@ant-design/icons'
+import { App, Button, Card, Popconfirm, Skeleton } from 'antd'
+import { CalendarHeart } from 'lucide-react'
+import { EmptyState, Pill } from '../../components/ui'
+import { MapPin } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { errorMessage } from '../../api/client'
 import { APPT_STATUS, formatVND, inTz } from '../../utils/format'
@@ -38,11 +40,16 @@ export default function MyPage() {
   if (isLoading) return <Skeleton active />
   if (!data.length)
     return (
-      <Empty description="Chưa có lịch hẹn nào được đặt từ máy này">
-        <Button type="primary" onClick={() => navigate(`/book/${tenantId}`)}>
-          Đặt lịch ngay
-        </Button>
-      </Empty>
+      <EmptyState
+        icon={CalendarHeart}
+        title="Chưa có lịch hẹn"
+        text="Lịch bạn đặt từ máy này sẽ hiện ở đây."
+        action={
+          <Button type="primary" onClick={() => navigate(`/book/${tenantId}`)}>
+            Đặt lịch ngay
+          </Button>
+        }
+      />
     )
 
   const open = (a) => ['booked', 'confirmed', 'arrived', 'in_service'].includes(a.status)
@@ -86,10 +93,10 @@ function Booking({ a, info, tenantId, now, open }) {
         <div className="bk-when">
           {start.format('HH:mm')} · {WEEKDAY[start.day()]} {start.format('DD/MM/YYYY')}
         </div>
-        <Tag color={st.color}>{st.label}</Tag>
+        <Pill color={st.color}>{st.label}</Pill>
       </div>
       <div className="bk-muted">
-        <EnvironmentOutlined /> {a.branch_name}
+        <MapPin size={14} /> {a.branch_name}
       </div>
       <ul>
         {a.items.map((it, i) => (

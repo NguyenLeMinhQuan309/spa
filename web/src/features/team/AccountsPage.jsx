@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { App, Button, Card, Drawer, Empty, Flex, Form, Input, Modal, Select, Skeleton, Space, Switch, Tag, Typography } from 'antd'
-import { KeyOutlined, LockOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons'
+import { App, Button, Card, Drawer, Empty, Flex, Form, Input, Modal, Select, Skeleton, Space, Switch, Typography } from 'antd'
+import { Avatar, Person, Pill } from '../../components/ui'
+import { KeyOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../api/client'
 import { useCurrentBranch, useRoles, useStaff } from '../../api/hooks'
@@ -40,7 +41,7 @@ export default function AccountsPage() {
           return (
             <Card key={a.user_id} size="small" hoverable={editable} onClick={editable ? () => setEditing(a) : undefined} className={a.is_active ? '' : 'muted'}>
               <Flex gap={12} align="center">
-                <span className="acc-avatar">{a.is_owner ? <LockOutlined /> : <UserOutlined />}</span>
+                {a.is_owner ? <span className="acc-avatar"><LockOutlined /></span> : <Avatar name={a.staff_name ?? a.username} size={40} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div>
                     <b>{a.username}</b>
@@ -49,13 +50,9 @@ export default function AccountsPage() {
                   <div className="sub">{a.staff_name ?? 'Không gắn nhân viên'}</div>
                 </div>
                 <Flex vertical align="end" gap={4}>
-                  <Tag color={a.is_owner ? 'magenta' : 'default'} style={{ marginInlineEnd: 0 }}>
-                    {a.role_name}
-                  </Tag>
+                  <Pill color={a.is_owner ? 'magenta' : 'purple'}>{a.role_name}</Pill>
                   {!a.is_active ? (
-                    <Tag color="red" style={{ marginInlineEnd: 0 }}>
-                      Đã khóa
-                    </Tag>
+                    <Pill color="red">Đã khóa</Pill>
                   ) : (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       {a.sessions > 0 ? `${a.sessions} thiết bị đang đăng nhập` : 'Chưa đăng nhập'}
@@ -76,10 +73,7 @@ export default function AccountsPage() {
             {without.map((s) => (
               <Card key={s.id} size="small">
                 <Flex justify="space-between" align="center" gap={8}>
-                  <div>
-                    <b>{s.full_name}</b>
-                    <div className="sub">{s.position ?? ''}</div>
-                  </div>
+                  <Person name={s.full_name} sub={s.position} />
                   <Button size="small" onClick={() => setCreating({ staff_id: s.id })}>
                     Tạo tài khoản
                   </Button>

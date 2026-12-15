@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Card, DatePicker, Empty, Flex, Select, Skeleton, Statistic, Tag } from 'antd'
+import { DatePicker, Empty, Flex, Select, Skeleton } from 'antd'
+import { Coins, Sparkles, Wallet } from 'lucide-react'
+import { Pill, StatCard, Stagger } from '../../components/ui'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useCurrentBranch, useMyStaff, useStaff } from '../../api/hooks'
@@ -46,17 +48,11 @@ export default function CommissionsPage() {
           />
         )}
       </Flex>
-      <div className="dash-tiles three">
-        <Card size="small">
-          <Statistic title="Làm dịch vụ" value={data?.perform ?? 0} formatter={formatVND} />
-        </Card>
-        <Card size="small">
-          <Statistic title="Tư vấn bán" value={data?.sell ?? 0} formatter={formatVND} />
-        </Card>
-        <Card size="small">
-          <Statistic title="Tổng" value={data?.total ?? 0} formatter={formatVND} styles={{ content: { color: '#c2185b' } }} />
-        </Card>
-      </div>
+      <Stagger className="ui-stats three">
+        <StatCard icon={Sparkles} tone="violet" label="Làm dịch vụ" value={formatVND(data?.perform ?? 0)} />
+        <StatCard icon={Coins} tone="amber" label="Tư vấn bán" value={formatVND(data?.sell ?? 0)} />
+        <StatCard icon={Wallet} tone="rose" label="Tổng hoa hồng" value={formatVND(data?.total ?? 0)} />
+      </Stagger>
       <div style={{ opacity: isFetching ? 0.5 : 1 }}>
         {(data?.lines ?? []).length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có hoa hồng trong tháng" />
@@ -65,7 +61,7 @@ export default function CommissionsPage() {
             <div key={l.id} className="comm-line">
               <Flex justify="space-between" gap={8}>
                 <span>
-                  <Tag color={l.role === 'sell' ? 'purple' : 'blue'}>{ROLE_LABEL[l.role] ?? l.role}</Tag>
+                  <Pill color={l.role === 'sell' ? 'purple' : 'blue'}>{ROLE_LABEL[l.role] ?? l.role}</Pill>
                   {l.item_name}
                 </span>
                 <b style={{ color: l.amount < 0 ? '#cf1322' : undefined, whiteSpace: 'nowrap' }}>{formatVND(l.amount)}</b>
